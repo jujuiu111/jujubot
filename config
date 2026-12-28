@@ -1,0 +1,105 @@
+
+{
+  "graduation_year": 2029,
+  "target_year": 2027,
+  "max_alerts_per_run": 10,
+  "allow_remote": false,
+  "locations": [
+    "San Francisco",
+    "Bay Area",
+    "Palo Alto",
+    "Menlo Park",
+    "Mountain View",
+    "San Jose",
+    "Sunnyvale",
+    "Santa Clara",
+    "Milpitas",
+    "San Mateo",
+    "Redwood City",
+    "Berkeley",
+    "Oakland",
+    "Cupertino",
+    "New York",
+    "NYC",
+    "Chicago",
+    "Tokyo",
+    "Los Angeles",
+    "San Diego",
+    "Irvine",
+    "Santa Monica"
+  ],
+  "role_terms": [
+    "data science",
+    "data scientist",
+    "machine learning",
+    "applied scientist",
+    "applied AI",
+    "AI engineer",
+    "AI intern",
+    "artificial intelligence",
+    "conversational AI",
+    "computer vision",
+    "NLP",
+    "LLM",
+    "research engineer",
+    "research intern",
+    "ML engineer",
+    "data engineering",
+    "data engineer",
+    "data analyst",
+    "data analytics",
+    "business analyst",
+    "business intelligence",
+    "product management",
+    "product manager",
+    "product analyst",
+    "software engineer",
+    "software developer",
+    "technical program",
+    "quantitative research",
+    "strategy analyst",
+    "decision science"
+  ],
+  "boards": [
+    {
+      "company": "Anthropic",
+      "platform": "greenhouse",
+      "slug": "anthropic"
+    },
+    {
+      "company": "Airbnb",
+      "platform": "greenhouse",
+      "slug": "airbnb"
+    },
+    {
+      "company": "Datadog",
+      "platform": "greenhouse",
+      "slug": "datadog"
+    },
+    {
+      "company": "Ramp",
+      "platform": "ashby",
+      "slug": "ramp"
+    },
+    {
+      "company": "Notion",
+      "platform": "ashby",
+      "slug": "notion"
+    },
+    {
+      "company": "Zoox",
+      "platform": "lever",
+      "slug": "zoox"
+    },
+    {
+      "company": "Simbe Robotics",
+      "platform": "lever",
+      "slug": "SimbeRobotics"
+    },
+    {
+      "company": "Match Group",
+      "platform": "lever",
+      "slug": "matchgroup"
+    }
+  ]
+}
