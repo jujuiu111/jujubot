@@ -1,2 +1,2 @@
 # jujubot
-Personalized AI/ML and data science internship discovery
+discord bot for personalized AI/ML and data science internship discovery
