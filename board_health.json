@@ -1,0 +1,15 @@
+{
+  "workday_retry_after": "2026-12-29T00:33:12.119030+00:00",
+  "last_scan": {
+    "completed": "2026-12-28T23:33:12.119379+00:00",
+    "mode": "alerts",
+    "responding": 586,
+    "attempted": 646,
+    "configured": 660,
+    "failures": 60,
+    "deferred": 14,
+    "matches": 5,
+    "sent": 5,
+    "workday_retry_after": "2026-12-29T00:33:12.119030+00:00"
+  }
+}
