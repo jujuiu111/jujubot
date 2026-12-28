@@ -13,6 +13,7 @@ on:
         options:
           - test
           - dry-run
+          - status
           - alerts
         default: test
 
@@ -46,6 +47,7 @@ jobs:
           case "$MODE" in
             test) python main.py --test-webhook ;;
             dry-run) python main.py --dry-run ;;
+            status) python main.py --status-webhook ;;
             alerts) python main.py ;;
             *) exit 1 ;;
           esac
