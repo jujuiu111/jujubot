@@ -194,7 +194,7 @@ def get_smartrecruiters_jobs(board):
     slug = quote(board["slug"], safe="")
     base = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
     jobs, seen = [], set()
-    for term in ("intern", "co-op"):
+    for term in (("intern", "co-op", "インターン") if board.get("japan_focus") else ("intern", "co-op")):
         for page in range(int(CONFIG.get("smartrecruiters_max_pages", 3))):
             data = fetch_json(base + "?" + urlencode({"q":term,"limit":100,"offset":100*page,"destination":"PUBLIC"}))
             rows = data.get("content")
@@ -214,7 +214,7 @@ def get_smartrecruiters_jobs(board):
                        "posted_raw":row.get("releasedDate"),"date_source":"Released",
                        "url":f"https://jobs.smartrecruiters.com/{slug}/{quote(jid,safe='')}",
                        "description":""}
-                if not match_job(job) or freshness(job)[0] != "fresh":
+                if not match_job(job, precheck=True) or freshness(job)[0] != "fresh":
                     continue
                 try:
                     detail = fetch_json(base + "/" + quote(jid,safe=""))
@@ -286,9 +286,9 @@ def get_workday_jobs(board):
                        "posted_days": days}
                 # Filter title before requesting detail; location may be
                 # listed as "Multiple Locations" until detail is loaded.
-                if not any(contains_term(job["title"], term) for term in CONFIG["role_terms"]):
+                if not role_matches(job["title"]) and not re.search(r"\b(?:research intern(?:ship)?|research engineer intern(?:ship)?)\b|研究インターン",job["title"],re.I):
                     continue
-                if not re.search(r"\b(?:intern(?:ship)?s?|co[- ]?op)\b", job["title"], re.I):
+                if not internship_title(job["title"]):
                     continue
                 try:
                     info = workday_fetch(api + path).get("jobPostingInfo") or {}
@@ -327,7 +327,40 @@ def contains_term(text, term):
     )
 
 
-def match_job(job, rejections=None):
+def internship_title(text):
+    return bool(re.search(r"\b(?:intern(?:ship)?s?|co[- ]?op)\b|インターン(?:シップ)?|就業体験",text,re.I))
+
+def role_matches(text):
+    return [term for term in CONFIG["role_terms"] if contains_term(text,term)] + [term for term in CONFIG.get("japan_role_terms",[]) if term in text]
+
+def japan_location(location):
+    return location.strip().lower() == "jp" or any((term in location if any(ord(ch)>127 for ch in term) else contains_term(location,term)) for term in CONFIG.get("japan_locations",[]))
+
+def japan_review(description):
+    text=clean_text(description).replace("’","'")
+    # Require affirmative English evidence, not just an English job title.
+    language = re.search(r"\b(?:fluent(?:cy)? in|proficien(?:t|cy) in|business[- ]level|native[- ]level|strong|excellent|good|working language(?: is)?|working proficiency in|communicate in|conducted in)\s+(?:written and spoken |spoken and written )?English\b|\bEnglish\s+(?:language\s+)?(?:skills|proficiency|fluency|required|is required|is mandatory|speaking|communication|working environment|and Japanese)|\bEnglish\s*[:：]\s*(?:business|fluent|native|advanced|required|professional)|\b(?:work|working|communication)\s+(?:primarily\s+)?in English|\bEnglish[- ]speaking\b|英語(?:力|必須|でのコミュニケーション|での業務|で働|を使用|ができる|が必要|ビジネス)|ビジネスレベルの英語|英語で",text,re.I)
+    if not language:
+        # Explicit language-neutral work environment is useful, but absence of
+        # a stated English requirement is not a confirmed language match.
+        if re.search(r"\b(?:no Japanese (?:language )?(?:skills )?required|Japanese (?:language )?(?:is )?not required)\b|日本語(?:力)?不要",text,re.I):
+            language_label="Japanese not required · verify English"
+        else:
+            return None
+    else:
+        language_label="English mentioned in qualifications · verify level"
+    notes=[language_label]
+    if re.search(r"\b(?:JLPT\s*N[12]|N[12]\s*(?:or above|level)|(?:native|business[- ]level|fluent)\s+(?:in\s+)?Japanese|Japanese\s+(?:fluency|required))\b|日本語(?:能力試験)?[ 　]*N[12]|ビジネスレベルの日本語|日本語必須",text,re.I):
+        notes.append("Japanese proficiency check")
+    if re.search(r"\b(?:must (?:currently )?(?:reside|live|be based) in Japan|already (?:living|based) in Japan|Japan[- ]based applicants only)\b|日本在住(?:者)?限定",text,re.I):
+        notes.append("Japan residency requirement")
+    if re.search(r"\b(?:no (?:visa )?sponsorship|without (?:visa )?sponsorship|(?:visa|work permit) sponsorship (?:is )?not (?:available|provided)|(?:must|already) (?:have|possess) (?:the )?(?:legal )?(?:right|authorization|authorisation) to work in Japan)\b|ビザ(?:の)?スポンサー(?:シップ)?なし|就労資格(?:必須|を有)",text,re.I):
+        notes.append("existing work authorization stated · verify")
+    else:
+        notes.append("visa sponsorship not needed with Japanese passport")
+    return notes
+
+def match_job(job, rejections=None, precheck=False):
     def reject(reason):
         if rejections is not None:
             rejections[reason] += 1
@@ -338,23 +371,21 @@ def match_job(job, rejections=None):
     employment = job["employment"].lower()
 
     # Only internships and co-ops
-    if not re.search(
-        r"\b(?:intern(?:ship)?s?|co[- ]?op)\b",
-        title + " " + employment
-    ):
+    if not internship_title(title + " " + employment):
         return reject("not internship")
 
     # Match your preferred roles
-    matched_terms = [
-        term
-        for term in CONFIG["role_terms"]
-        if contains_term(title, term)
-    ]
+    matched_terms = role_matches(title)
+    if not matched_terms and re.search(r"\b(?:research intern(?:ship)?|research engineer intern(?:ship)?)\b|研究インターン",title,re.I):
+        if precheck:
+            matched_terms=["research (review detail)"]
+        elif re.search(r"\b(?:train(?:ing)?|develop(?:ing)?|evaluat(?:e|ion|ing)|implement(?:ing)?|research(?:ing)?|analy[sz](?:e|ing))\b.{0,85}\b(?:machine learning|deep learning|foundation models?|large language models?|computer vision|natural language processing|data science|statistical models?|AI models?)\b|機械学習|データサイエンス|生成AI|自然言語処理",job["description"],re.I):
+            matched_terms=["AI/data research"]
 
     # Generic engineering internships must have a technical/data cue,
     # otherwise mechanical/civil and similarly unrelated roles flood the feed.
-    if matched_terms == ["engineering intern"]:
-        technical = re.search(r"\b(?:software|data science|machine learning|artificial intelligence|LLM|Python|AI|ML|computer science|robotics)\b", job["description"], re.I)
+    if matched_terms in (["engineering intern"],["エンジニア"]) and not precheck:
+        technical = re.search(r"\b(?:software|data science|machine learning|artificial intelligence|LLM|Python|AI|ML|computer science|robotics)\b|機械学習|データ分析|ソフトウェア", job["description"], re.I)
         if not technical:
             return reject("role")
     if not matched_terms:
@@ -378,7 +409,8 @@ def match_job(job, rejections=None):
     if explicit_year and target_year not in explicit_year.group(0):
         return reject("term")
     term_year = re.search(r"\b(?:intern(?:ship)?|co[- ]?op)[ ,–—-]+(20\d{2})\b|\b(20\d{2})[ ,–—-]+(?:intern(?:ship)?|co[- ]?op)\b", title)
-    if term_year and target_year not in term_year.groups():
+    is_japan = japan_location(location)
+    if term_year and target_year not in term_year.groups() and not (is_japan and str(CONFIG["graduation_year"]) in term_year.groups()):
         return reject("term")
 
     # Match preferred locations
@@ -403,6 +435,7 @@ def match_job(job, rejections=None):
 
     if not (
         location_match
+        or is_japan
         or remote_match
         or unknown_location
     ):
@@ -416,10 +449,27 @@ def match_job(job, rejections=None):
     grad_status, grad_note = graduation_review(job["description"])
     if grad_status == "excluded":
         return reject("graduation")
-    if graduate_only(job["description"]):
+    if graduate_only(job["description"]) or completed_degree_required(job["description"]):
         return reject("degree")
+    if re.search(r"\b(?:for|must be|seeking|open to|looking for)\s+(?:current |undergraduate )?rising seniors?\b",job["description"],re.I) and not re.search(r"rising (?:sophomores?|juniors?)|sophomores?[,]?\s+(?:and|or)\s+juniors?",job["description"],re.I):
+        return reject("class standing")
 
     notes = []
+    japan_notes=[]
+    # If a multi-location listing includes a supported US city, preserve the
+    # US opportunity rather than requiring Japan-language evidence.
+    us_location = any(contains_term(location,city) for city in CONFIG["locations"] if city.lower()!="tokyo")
+    if is_japan and not us_location and not precheck:
+        japan_notes=japan_review(job["description"])
+        if japan_notes is None and CONFIG.get("japan_require_english_evidence",True):
+            return reject("Japan: English evidence missing")
+        japan_notes=japan_notes or ["English requirement unverified"]
+        # Japanese graduation-cohort labels are not summer-year labels.
+        cohort=re.search(r"(?:[(（]|\b)(20\d{2})[)）]?\s*(?:年卒|卒|entry level internship)",title,re.I)
+        if cohort and int(cohort.group(1))!=CONFIG["graduation_year"]:
+            return reject("Japan graduation cohort")
+        if re.search(r"\b(?:minimum|at least|for)\s+(?:6|six|12|twelve)\s*(?:months|month)\b|[６6１12]ヶ月以上",job["description"],re.I):
+            japan_notes.append("long internship · check dates")
     if unknown_location:
         notes.append("Exact location needs review")
 
@@ -432,13 +482,14 @@ def match_job(job, rejections=None):
         "grad_status": grad_status,
         "grad_note": grad_note,
         "term": term,
+        "japan_notes": japan_notes,
     }
 
 
 MONTHS = {"jan":1,"feb":2,"mar":3,"apr":4,"may":5,"jun":6,"jul":7,"aug":8,"sep":9,"oct":10,"nov":11,"dec":12,
           "spring":5,"summer":8,"fall":12,"autumn":12,"winter":12}
 DATE_EXPR = r"(?:(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)\.?\s+)?(20\d{2})"
-GRAD_PREFIX = r"\b(?:graduat(?:ion(?:\s+date)?|ing|e)|class of)\b\s*:?\s*(?:date\s+)?(?:is\s+|of\s+|in\s+|on\s+)?"
+GRAD_PREFIX = r"\b(?:graduat(?:ion(?:\s+date)?|ing|e)|class of)\b\s*:?\s*(?:date\s+)?(?:anytime\s+|any time\s+)?(?:is\s+|of\s+|in\s+|on\s+)?"
 
 def month_value(label, year, end=False):
     if not label:
@@ -494,15 +545,24 @@ def graduation_review(description):
 
 def graduate_only(description):
     text=clean_text(description).replace("’", "'")
+    text=re.sub(r"\bph\.?\s*d\.?\b","PhD",text,flags=re.I)
     # Exclude only a required advanced-degree program, not optional skills,
     # degree alternatives, supervisors' credentials, or preferred qualifications.
-    for m in re.finditer(r"\b(?:must be|must currently be|required to be|currently)\s+(?:currently\s+)?(?:enrolled in|pursuing|working towards?)\s+([^.;]{1,120})",text,re.I):
+    for m in re.finditer(r"\b(?:must be|must currently be|required to be|currently)\s+(?:currently\s+)?(?:enrolled (?:in|as)|pursuing|working towards?)\s+([^.;]{1,120})",text,re.I):
         clause=m.group(1)
         if re.search(r"\b(?:master'?s|masters|ph\.?d\.?|doctoral|mba)\b",clause,re.I) and not re.search(r"bachelor|undergrad|\bbs\b|\bba\b|or equivalent",clause,re.I):
             if re.search(r"\b(?:preferred|a plus|ideally)\b",clause,re.I):
                 continue
             return True
     return False
+
+def completed_degree_required(description):
+    text=clean_text(description).replace("’","'")
+    if re.search(r"\b(?:currently (?:pursuing|enrolled)|pursuing a|working toward|working towards)\b[^.;]{0,100}\b(?:bachelor|undergrad)",text,re.I):
+        return False
+    if re.search(r"\b(?:must (?:have|hold)|(?:a )?completed|earned)\s+(?:a\s+)?bachelor(?:'s)?\s+degree",text,re.I):
+        return True
+    return bool(re.search(r"\b(?:required|minimum|basic) qualifications\s*:?\s*(?:[-*•]\s*)?(?:a\s+)?bachelor(?:'s)?\s+degree\b",text,re.I))
 
 def parse_posted(raw):
     """Parse actual publication/creation metadata, never a modification date."""
@@ -678,7 +738,7 @@ def format_message(job, match, preview=False):
     description = (
         f"**{job['company'][:150]}** · { (job['location'] or 'location unlisted')[:200]}\n"
         f"*{date_line} · {term}*\n"
-        f"♡ {eligibility}"
+        f"♡ {eligibility}" + ("\n🇯🇵 " + " · ".join(match.get("japan_notes",[])) if match.get("japan_notes") and not preview else "")
     )
     embed = {
         "title": job["title"][:256],
@@ -692,6 +752,21 @@ def format_message(job, match, preview=False):
         "components": [{"type": 1, "components": [{"type": 2, "style": 5,
                        "label": "view preview ♡" if preview else "apply ♡", "url": job["url"]}]}],
     }
+
+
+def status_message(info):
+    if not info:
+        return {"username":"JujuBot ୨୧","embeds":[{"title":"୨୧ scanner status","description":"No saved scan yet. Run dry-run or alerts first.","color":0xF2B8C9}]}
+    completed=parse_posted(info.get("completed"))
+    stamp=f"<t:{int(completed.timestamp())}:R>" if completed else "unknown"
+    cooldown=info.get("workday_retry_after")
+    desc=(f"Last scan: {stamp} · {info['mode']}\n"
+          f"**{info['responding']}/{info['attempted']}** boards responded · {info['configured']} configured\n"
+          f"{info['failures']} failed · {info['deferred']} deferred\n"
+          f"**{info['matches']}** new matches · **{info['sent']}** alerts delivered")
+    if cooldown and parse_posted(cooldown) and parse_posted(cooldown)>datetime.now(timezone.utc):
+        desc+=f"\nWorkday cooling down until <t:{int(parse_posted(cooldown).timestamp())}:t>."
+    return {"username":"JujuBot ୨୧","embeds":[{"title":"୨୧ scanner check-in","description":desc,"color":0xF2B8C9}]}
 
 
 # ----------------------------------------
@@ -712,6 +787,7 @@ def main():
         action="store_true"
     )
 
+    parser.add_argument("--status-webhook",action="store_true")
     args = parser.parse_args()
 
     if args.test_webhook:
@@ -730,6 +806,10 @@ def main():
         health = json.loads(HEALTH.read_text()) if HEALTH.exists() else {}
     except (ValueError,OSError):
         health = {}
+    if args.status_webhook:
+        send_discord(status_message(health.get("last_scan")))
+        print("Status card sent.")
+        return
     now = datetime.now(timezone.utc)
     scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
     quarter = int(now.timestamp() // 900)
@@ -838,6 +918,11 @@ def main():
                     cooldown(error)
                     deferred+=len(workday)-index-1
                     break
+    health["last_scan"]={"completed":datetime.now(timezone.utc).isoformat(),"mode":"dry-run" if args.dry_run else "alerts",
+                         "responding":attempts-failures,"attempted":attempts,"configured":len(all_boards),
+                         "failures":failures,"deferred":deferred,"matches":len(pending),"sent":0,
+                         "workday_retry_after":health.get("workday_retry_after")}
+    save_health()
     if attempts and failures==attempts:
         raise RuntimeError("All attempted job boards failed.")
     print(f"Boards responding: {attempts-failures}/{attempts} attempted; {len(all_boards)} configured; {deferred} deferred; {total_jobs} collected; {failures} failures.")
@@ -851,7 +936,8 @@ def main():
     def rank(item):
         job, match = item[1]
         same_day = job.get("posted_days") == 0 if "posted_days" in job else match["posted"].astimezone(local_tz).date() == today
-        return (same_day, match["grad_status"]=="year listed", match["priority"], match["posted"])
+        data_first=any(term in CONFIG.get("data_priority_terms",[]) for term in match["terms"])
+        return (same_day,data_first,match["grad_status"]=="year listed",match["priority"],match["posted"])
     pending = dict(sorted(pending.items(), key=rank, reverse=True))
     if not pending:
         print("No new qualifying jobs. No Discord alert was sent. Use test mode to check delivery.")
@@ -879,6 +965,8 @@ def main():
 
         seen.add(key)
         save_seen(seen)
+        health["last_scan"]["sent"]+=1
+        save_health()
 
         print(
             f"Alert sent: {job['title']} "
@@ -886,6 +974,13 @@ def main():
         )
 
         time.sleep(0.6)
+    if scheduled and CONFIG.get("daily_health_report",True):
+        day=datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+        if health.get("last_daily_report")!=day:
+            send_discord(status_message(health["last_scan"]))
+            health["last_daily_report"]=day
+            save_health()
+            print("Daily status card delivered.")
 
 
 if __name__ == "__main__":

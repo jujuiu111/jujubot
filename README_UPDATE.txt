@@ -1,41 +1,53 @@
-JUJUBOT 6.0 — ACCURACY + REACH
+JUJUBOT 7 — DATA-FIRST + JAPAN + HEALTH REPORT
 
-1. Unzip this archive. Open https://github.com/jujuiu111/jujubot.
-2. In the repository root, upload/replace ONLY main.py and config.json
-   together. Do not upload this ZIP or an enclosing folder.
-3. Open .github/workflows/jujubot.yml in GitHub. Click the pencil/Edit,
-   replace its entire contents with the text of workflow/jujubot.yml
-   from this ZIP, then commit to main. Do not put jujubot.yml in the root.
-   This workflow retains the existing schedule, test/dry-run/alerts modes,
-   and Discord secret. It persists the new board_health.json state.
-4. Leave seen_jobs.json and the DISCORD_WEBHOOK_URL secret unchanged.
-5. Actions -> JujuBot Internship Scanner -> Run workflow -> test.
-6. Run dry-run and read the final summary. If it shows zero matches,
-   that does not mean the webhook failed. Use alerts for normal operation.
+1. Unzip JujuBot_V7.zip. Upload ONLY main.py and config.json together
+   to the ROOT of github.com/jujuiu111/jujubot, replacing existing copies.
+2. IMPORTANT: in GitHub navigate to .github/workflows/jujubot.yml.
+   Open the pencil editor and replace its ENTIRE contents with the
+   text of workflow/jujubot.yml included here. Commit to main.
+   The root upload alone is not sufficient. The workflow adds status mode,
+   extends the timeout, and persists the new board_health.json state.
+3. Do not replace seen_jobs.json or your DISCORD_WEBHOOK_URL secret.
+4. Actions -> JujuBot Internship Scanner -> Run workflow -> test.
+5. Run dry-run, then status. Status sends the latest saved scan snapshot,
+   even if there were zero opportunities. Normal alert runs send one daily
+   check-in on their first successful scheduled scan of the Pacific date.
+   Dry-run does not send Discord messages or mark jobs as seen.
+6. Run alerts, then leave the schedule enabled. Scheduled jobs may be delayed.
 
-645 configured boards, not 645 verified boards: 302 Ashby, 286 Greenhouse,
-36 Lever, 13 Workday, 8 SmartRecruiters.
-Many newly added board identifiers were collected from community ATS lists
-and YC company data; they may be outdated or ambiguous. Use the next live
-dry-run to identify failures. The 404s from the previous dry-run are
-mostly scheduled for slower checks, not claimed fixed. Three candidate
-endpoint corrections were made for Hex, Quizlet and Cerebras; the Browser
-Company slug is URL encoded. No direct live validation of these endpoints
-has been performed in this environment.
+660 configured company boards, with 15 additional Japan-related employer
+boards identified from public career URLs. Existing global boards now also
+accept Japanese locations and localized AI/data titles. Match English
+language evidence or an explicitly Japanese-not-required environment; labels
+are not guarantees of proficiency eligibility. Existing authorization
+requirements are accepted, sponsor offers are not automatically excluded
+(Japanese citizenship means no Japanese employment visa is needed). Jobs
+requiring high Japanese proficiency, current Japan residency, or long
+internships are marked for review. Verify actual term dates, work locations,
+eligibility and paid status before applying.
 
-Fast-priority sources scan on the existing 15-minute schedule. Lower-
-priority boards scan in staggered 30-minute slots, and Workday / known
-404 boards in staggered hourly slots; actual GitHub schedule times can
-vary. Manual dry-runs attempt all configured boards unless in cooldown.
-Workday is serialized with a pause between calls, limited page count,
-and stops immediately on HTTP 429. The server's Retry-After header is
-honored with a minimum 60-minute cooldown saved in board_health.json.
-Do not rerun repeatedly during cooldown.
+Data-first default: data science, data analytics, data engineering,
+business intelligence, applied AI/ML, research and specialist AI software.
+General SWE, engineering, strategy, business analyst and PM internships are
+not selected. AI-specific SWE is still allowed based on title. Generic
+research internships require substantive evidence of AI/data work. Same-day
+matches first, then data-specific roles, stated 2029 eligibility, startup
+priority, recency. Seven-day cutoff remains; unknown dates excluded.
 
-Freshness: max seven days; unknown dates skipped. Greenhouse first
-published, Ashby last published, Lever created, SmartRecruiters released,
-Workday calendar-day label. These dates have different semantics and may
-not prove the first publication date. Verified May 2029 windows are
-prioritized over unknown ones, which still need manual review.
-No claims of confirmed eligibility without reading the posting.
-Tested locally using mocked endpoints and sample job descriptions.
+The four known false positives (CLEAR, Hadrian, Intuitive and Bosch research)
+were addressed using local example-text fixtures, not live API tests.
+New boards not independently polled here; some may fail or have no
+internships. Workday rate limits continue to be respected. Status counts
+are snapshots, not an aggregate of a full day. A manual status run only
+reports the last saved snapshot, not a new scan.
+
+Additional Japan program pages (manual watchlist; not automated, because
+there is no validated public dated jobs feed integrated for them):
+Mercari: https://careers.mercari.com/hiring/
+SmartNews: https://careers.smartnews.com/en/
+Preferred Networks: https://www.preferred.jp/en/careers/internship
+HENNGE: https://recruit.hennge.com/en/gip/
+Sakana AI: https://sakana.ai/careers/
+Money Forward: https://recruit.moneyforward.com/en/
+Diverta: https://en-career.diverta.co.jp/global-internship
+Woven by Toyota program rules: https://woven.toyota/en/careers/internship
