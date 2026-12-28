@@ -7,6 +7,8 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from email.utils import parsedate_to_datetime
+from collections import Counter
 
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -21,6 +23,7 @@ CONFIG = json.loads(
     (ROOT / "config.json").read_text()
 )
 STATE = ROOT / "seen_jobs.json"
+HEALTH = ROOT / "board_health.json"
 
 
 # ----------------------------------------
@@ -55,7 +58,7 @@ def clean_text(text):
 def get_jobs(board):
     company = board["company"]
     platform = board["platform"]
-    slug = board["slug"]
+    slug = quote(board["slug"], safe="")
     jobs = []
 
     if platform == "greenhouse":
@@ -174,6 +177,8 @@ def get_jobs(board):
 
     elif platform == "workday":
         jobs = get_workday_jobs(board)
+    elif platform == "smartrecruiters":
+        jobs = get_smartrecruiters_jobs(board)
     else:
         raise ValueError(f"Unsupported platform: {platform}")
 
@@ -182,6 +187,57 @@ def get_jobs(board):
         if job["url"].startswith("https://")
     ]
 
+
+
+def get_smartrecruiters_jobs(board):
+    """Public Posting API, releasedDate metadata, recent matching details only."""
+    slug = quote(board["slug"], safe="")
+    base = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+    jobs, seen = [], set()
+    for term in ("intern", "co-op"):
+        for page in range(int(CONFIG.get("smartrecruiters_max_pages", 3))):
+            data = fetch_json(base + "?" + urlencode({"q":term,"limit":100,"offset":100*page,"destination":"PUBLIC"}))
+            rows = data.get("content")
+            if not isinstance(rows, list):
+                raise ValueError("Unexpected SmartRecruiters response")
+            for row in rows:
+                jid = str(row.get("id") or "")
+                if not jid or jid in seen:
+                    continue
+                seen.add(jid)
+                loc = row.get("location") or {}
+                location = ", ".join(str(loc[k]) for k in ("city","region","country") if loc.get(k))
+                if loc.get("remote"):
+                    location += "; Remote"
+                job = {"company":board["company"], "title":row.get("name",""),
+                       "location":location, "employment":(row.get("typeOfEmployment") or {}).get("label",""),
+                       "posted_raw":row.get("releasedDate"),"date_source":"Released",
+                       "url":f"https://jobs.smartrecruiters.com/{slug}/{quote(jid,safe='')}",
+                       "description":""}
+                if not match_job(job) or freshness(job)[0] != "fresh":
+                    continue
+                try:
+                    detail = fetch_json(base + "/" + quote(jid,safe=""))
+                except HTTPError as e:
+                    if e.code in (403,429):
+                        raise
+                    print(f"{board['company']}: SmartRecruiters detail skipped (HTTP {e.code})")
+                    continue
+                sections = ((detail.get("jobAd") or {}).get("sections") or {})
+                job["description"] = clean_text(" ".join(str(v.get("text","")) for v in sections.values() if isinstance(v,dict)))
+                if not job["description"]:
+                    continue
+                jobs.append(job)
+            if len(rows) < 100 or (isinstance(data.get("totalFound"),int) and 100*(page+1)>=data["totalFound"]):
+                break
+            if page + 1 == int(CONFIG.get("smartrecruiters_max_pages",3)):
+                print(f"{board['company']}: SmartRecruiters page cap; results may be incomplete.")
+    return jobs
+
+
+def workday_fetch(url, payload=None):
+    time.sleep(float(CONFIG.get("workday_pause_seconds",1.5)))
+    return fetch_json(url, payload)
 
 
 def workday_days(label):
@@ -208,7 +264,7 @@ def get_workday_jobs(board):
     pages = int(CONFIG.get("workday_max_pages", 5))
     for term in board.get("search_terms", ["intern", "co-op"]):
         for page in range(pages):
-            data = fetch_json(api + "/jobs", {"appliedFacets": {}, "limit": 20,
+            data = workday_fetch(api + "/jobs", {"appliedFacets": {}, "limit": 20,
                               "offset": 20 * page, "searchText": term})
             entries = data.get("jobPostings")
             if not isinstance(entries, list):
@@ -224,7 +280,7 @@ def get_workday_jobs(board):
                 job = {"company": board["company"], "title": item.get("title", ""),
                        "location": item.get("locationsText") or "",
                        "description": "", "employment": "",
-                       "url": f"{host}/{site}{path}",
+                       "url": f"{host}/en-US/{site}{path}",
                        "posted_raw": (now - timedelta(days=days)).isoformat(),
                        "date_source": "Workday reported",
                        "posted_days": days}
@@ -235,7 +291,7 @@ def get_workday_jobs(board):
                 if not re.search(r"\b(?:intern(?:ship)?s?|co[- ]?op)\b", job["title"], re.I):
                     continue
                 try:
-                    info = fetch_json(api + path).get("jobPostingInfo") or {}
+                    info = workday_fetch(api + path).get("jobPostingInfo") or {}
                 except (HTTPError, URLError, TimeoutError, ValueError) as error:
                     if isinstance(error, HTTPError) and error.code in (403, 429):
                         raise
@@ -271,9 +327,13 @@ def contains_term(text, term):
     )
 
 
-def match_job(job):
+def match_job(job, rejections=None):
+    def reject(reason):
+        if rejections is not None:
+            rejections[reason] += 1
+        return None
 
-    title = job["title"].lower()
+    title = job["title"].lower().replace("’", "'")
     location = job["location"].lower()
     employment = job["employment"].lower()
 
@@ -282,7 +342,7 @@ def match_job(job):
         r"\b(?:intern(?:ship)?s?|co[- ]?op)\b",
         title + " " + employment
     ):
-        return None
+        return reject("not internship")
 
     # Match your preferred roles
     matched_terms = [
@@ -291,8 +351,14 @@ def match_job(job):
         if contains_term(title, term)
     ]
 
+    # Generic engineering internships must have a technical/data cue,
+    # otherwise mechanical/civil and similarly unrelated roles flood the feed.
+    if matched_terms == ["engineering intern"]:
+        technical = re.search(r"\b(?:software|data science|machine learning|artificial intelligence|LLM|Python|AI|ML|computer science|robotics)\b", job["description"], re.I)
+        if not technical:
+            return reject("role")
     if not matched_terms:
-        return None
+        return reject("role")
 
     # Avoid explicitly off-season internships
     if "summer" not in title:
@@ -300,7 +366,7 @@ def match_job(job):
             r"\b(winter|spring|fall|autumn)\b",
             title
         ):
-            return None
+            return reject("term")
 
     # Avoid summer internships for another year
     target_year = str(CONFIG["target_year"])
@@ -310,7 +376,10 @@ def match_job(job):
     )
 
     if explicit_year and target_year not in explicit_year.group(0):
-        return None
+        return reject("term")
+    term_year = re.search(r"\b(?:intern(?:ship)?|co[- ]?op)[ ,–—-]+(20\d{2})\b|\b(20\d{2})[ ,–—-]+(?:intern(?:ship)?|co[- ]?op)\b", title)
+    if term_year and target_year not in term_year.groups():
+        return reject("term")
 
     # Match preferred locations
     location_match = any(
@@ -337,27 +406,24 @@ def match_job(job):
         or remote_match
         or unknown_location
     ):
-        return None
+        return reject("location")
 
-    # Exclude clearly graduate-only titles; never reject merely because
-    # a description mentions graduate degrees as one of several options.
-    if re.search(r"\(\s*(?:ph\.?d\.?|doctoral|mba|master'?s)\s*(?:only)?\s*\)|\b(?:ph\.?d\.?|doctoral|mba|master'?s)\s+(?:research\s+)?intern\b|\bintern(?:ship)?\s*[-–—:]\s*(?:ph\.?d\.?|doctoral|mba|master'?s)\b", title):
-        return None
-
-    if not re.search(r"bachelor|undergrad|\bbs\b|\bba\b", title) and re.search(
-        r"(?:[-–—:]|\()\s*(?:master'?s|masters|ph\.?d\.?|doctoral|mba)\b", title
-    ):
-        return None
-
+    # A combined BS/MS/PhD position is not automatically graduate-only.
+    undergrad = re.search(r"bachelor|undergrad|\bb\.?s\.?\b|\bb\.?a\.?\b", title, re.I)
+    graduate = re.search(r"\b(?:ph\.?d\.?|doctoral|masters?|master's|mba|graduate student)\b", title, re.I)
+    if graduate and not undergrad:
+        return reject("degree")
     grad_status, grad_note = graduation_review(job["description"])
     if grad_status == "excluded":
-        return None
+        return reject("graduation")
+    if graduate_only(job["description"]):
+        return reject("degree")
 
     notes = []
     if unknown_location:
         notes.append("Exact location needs review")
 
-    summer = re.search(rf"\bsummer\s+{target_year}\b", title + " " + job["description"], re.I)
+    summer = re.search(rf"\b(?:summer\s+{target_year}|{target_year}\s+summer)\b", title + " " + job["description"], re.I)
     term = f"Summer {target_year}" if summer else "Confirm internship dates"
 
     return {
@@ -369,34 +435,74 @@ def match_job(job):
     }
 
 
-def graduation_review(description):
-    """Use only explicit graduation-date language; fuzzy mentions stay unverified."""
-    year = int(CONFIG["graduation_year"])
-    text = clean_text(description)
-    prefix = r"\b(?:graduat(?:ion date|ion|ing|e)|class of)\b(?:\s+date)?"
-    date = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Winter)?\.?\s*(20\d{2})"
-    span = re.search(prefix + r"\s+(?:date\s+)?(?:(?:between|from)\s+)?" + date + r"\s*(?:[-–—]|to|and|through)\s*" + date, text, re.I)
-    if span:
-        lo, hi = map(int, span.groups())
-        if lo <= hi:
-            if year < lo or year > hi:
-                return "excluded", span.group(0)
-            return "year listed", span.group(0)
-    before = re.search(prefix + r"\s+(?:before|by|no later than)\s+" + date, text, re.I)
-    if before:
-        if year > int(before.group(1)):
-            return "excluded", before.group(0)
-        return "review", before.group(0)
-    after = re.search(prefix + r"\s+(?:after|no earlier than)\s+" + date, text, re.I)
-    if after:
-        if year < int(after.group(1)):
-            return "excluded", after.group(0)
-        return "review", after.group(0)
-    single = re.search(r"\bclass of\s+(20\d{2})(?!\s*(?:or|and|to|[-–—])\s*20\d{2})", text, re.I)
-    if single and int(single.group(1)) == year:
-        return "review", single.group(0)
-    return "review", "No clear graduation window found; check the original posting."
+MONTHS = {"jan":1,"feb":2,"mar":3,"apr":4,"may":5,"jun":6,"jul":7,"aug":8,"sep":9,"oct":10,"nov":11,"dec":12,
+          "spring":5,"summer":8,"fall":12,"autumn":12,"winter":12}
+DATE_EXPR = r"(?:(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)\.?\s+)?(20\d{2})"
+GRAD_PREFIX = r"\b(?:graduat(?:ion(?:\s+date)?|ing|e)|class of)\b\s*:?\s*(?:date\s+)?(?:is\s+|of\s+|in\s+|on\s+)?"
 
+def month_value(label, year, end=False):
+    if not label:
+        return (int(year),12 if end else 1)
+    key=label.lower()
+    # For season-only boundaries use an inclusive month interval,
+    # rather than assuming a specific institution's commencement day.
+    if key in ("spring","summer","fall","autumn","winter"):
+        ranges={"spring":(3,6),"summer":(6,9),"fall":(9,12),"autumn":(9,12),"winter":(1,3)}
+        return (int(year),ranges[key][int(end)])
+    return (int(year),MONTHS[key[:3]])
+
+def graduation_review(description):
+    text = clean_text(description).replace("’", "'")
+    target=(int(CONFIG["graduation_year"]),int(CONFIG.get("graduation_month",5)))
+    # Match only graduation-linked date expressions, never unrelated years.
+    span = re.search(GRAD_PREFIX+r"(?:(?:between|from)\s+)?"+DATE_EXPR+r"\s*(?:[-–—]|to|and|through)\s*"+DATE_EXPR,text,re.I)
+    if span:
+        a,y,b,z=span.groups()
+        lo,hi=month_value(a,y),month_value(b,z,True)
+        if lo<=hi:
+            return ("year listed" if lo<=target<=hi else "excluded",span.group(0))
+    bound = re.search(GRAD_PREFIX+r"(before|by|no later than|after|no earlier than|at least)\s+"+DATE_EXPR,text,re.I)
+    if bound:
+        op,m,y=bound.groups()
+        cutoff=month_value(m,y,op in ("by","no later than","after"))
+        if (op in ("by","no later than") and target>cutoff) or (op=="before" and target>=cutoff) or (op=="after" and target<=cutoff) or (op in ("no earlier than","at least") and target<cutoff):
+            return "excluded",bound.group(0)
+        return "year listed",bound.group(0)
+    # "Graduating in Spring 2028 or later"; "December 2028 or earlier".
+    suffix=re.search(GRAD_PREFIX+DATE_EXPR+r"\s+or\s+(later|earlier|after|before)",text,re.I)
+    if suffix:
+        m,y,op=suffix.groups()
+        lo=month_value(m,y);hi=month_value(m,y,True)
+        allowed=target>=lo if op in ("later","after") else target<=hi
+        return ("year listed" if allowed else "excluded",suffix.group(0))
+    # Multiple explicitly listed cohorts; don't treat these as ranges.
+    cohorts=re.search(GRAD_PREFIX+DATE_EXPR+r"\s*(?:,\s*|\bor\s+)"+DATE_EXPR,text,re.I)
+    if cohorts:
+        a,y,b,z=cohorts.groups()
+        allowed=any(month_value(m,v)<=target<=month_value(m,v,True) for m,v in ((a,y),(b,z)))
+        return ("year listed" if allowed else "review",cohorts.group(0))
+    # A single date is only exclusionary in clear eligibility language.
+    single=re.search(r"\b(?:must (?:be )?graduat(?:e|ing)|(?:expected|anticipated) graduation(?: date)?|class of)\s*:?\s*(?:is |of |in |on )?"+DATE_EXPR,text,re.I)
+    if single:
+        m,y=single.groups()
+        # Explicit alternatives and open-ended clauses must not be excluded.
+        tail=text[single.end():single.end()+40]
+        if not re.match(r"\s*(?:,|or|and|to|[-–—]|through)",tail,re.I):
+            allowed=month_value(m,y)<=target<=month_value(m,y,True)
+            return ("year listed" if allowed else "excluded",single.group(0))
+    return "review","No clear graduation window found; check the original posting."
+
+def graduate_only(description):
+    text=clean_text(description).replace("’", "'")
+    # Exclude only a required advanced-degree program, not optional skills,
+    # degree alternatives, supervisors' credentials, or preferred qualifications.
+    for m in re.finditer(r"\b(?:must be|must currently be|required to be|currently)\s+(?:currently\s+)?(?:enrolled in|pursuing|working towards?)\s+([^.;]{1,120})",text,re.I):
+        clause=m.group(1)
+        if re.search(r"\b(?:master'?s|masters|ph\.?d\.?|doctoral|mba)\b",clause,re.I) and not re.search(r"bachelor|undergrad|\bbs\b|\bba\b|or equivalent",clause,re.I):
+            if re.search(r"\b(?:preferred|a plus|ideally)\b",clause,re.I):
+                continue
+            return True
+    return False
 
 def parse_posted(raw):
     """Parse actual publication/creation metadata, never a modification date."""
@@ -558,12 +664,14 @@ def format_message(job, match, preview=False):
     term = match.get("term", "confirm internship dates")
     grad_status = match.get("grad_status", "review")
     if grad_status == "year listed":
-        eligibility = f"{CONFIG['graduation_year']} in stated window · verify exact requirements"
+        eligibility = f"May {CONFIG['graduation_year']} in stated window · verify other requirements"
     else:
         eligibility = "check graduation eligibility"
         note = match.get("grad_note", "")
         if note and not note.startswith("No clear graduation"):
             eligibility += f" · {note[:100]}"
+    if match.get("notes") and not preview:
+        eligibility += " · check location"
     if preview:
         eligibility = "sample card, not a live opportunity"
 
@@ -618,6 +726,35 @@ def main():
         return
 
     seen = load_seen()
+    try:
+        health = json.loads(HEALTH.read_text()) if HEALTH.exists() else {}
+    except (ValueError,OSError):
+        health = {}
+    now = datetime.now(timezone.utc)
+    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    quarter = int(now.timestamp() // 900)
+    def due(board):
+        minutes = int(board.get("scan_every_minutes", 15))
+        slots = max(1,minutes//15)
+        # Distribute slower boards across the hour; manual dry-runs check all.
+        return not scheduled or int(hashlib.sha256(board["company"].encode()).hexdigest(),16)%slots == quarter%slots
+    def save_health():
+        temp=HEALTH.with_suffix(".tmp")
+        temp.write_text(json.dumps(health,indent=2)+"\n")
+        temp.replace(HEALTH)
+    def cooldown(error):
+        limited_at=datetime.now(timezone.utc)
+        default=limited_at+timedelta(minutes=int(CONFIG.get("workday_default_cooldown_minutes",60)))
+        raw=error.headers.get("Retry-After") if error.headers else None
+        try:
+            reset=limited_at+timedelta(seconds=int(raw)) if raw and raw.isdigit() else parsedate_to_datetime(raw)
+            if reset and reset.tzinfo:
+                default=max(default,reset)
+        except (ValueError,TypeError,OverflowError):
+            pass
+        health["workday_retry_after"]=default.isoformat()
+        save_health()
+        print(f"Workday rate limited; pausing all Workday requests until {default.isoformat()}.")
     pending = {}
     failures = 0
     unknown_dates = 0
@@ -626,9 +763,10 @@ def main():
     def scan_board(board):
         jobs = get_jobs(board)
         collected = {}
-        counts = {"unknown": 0, "stale": 0, "seen": 0, "filtered": 0}
+        counts = Counter({"unknown": 0, "stale": 0, "seen": 0, "filtered": 0})
+        reasons=Counter()
         for job in jobs:
-            match = match_job(job)
+            match = match_job(job,reasons)
             if not match:
                 counts["filtered"] += 1
                 continue
@@ -643,42 +781,77 @@ def main():
             match["posted"] = posted
             match["priority"] = board.get("priority", 1)
             collected[key] = (job, match)
-        return len(jobs), collected, counts
+        return len(jobs), collected, counts, reasons
 
     total_jobs = already_seen = filtered = 0
-    boards = CONFIG["boards"]
-    with ThreadPoolExecutor(max_workers=min(12, max(1, int(CONFIG.get("max_workers", 8))))) as pool:
-        futures = {pool.submit(scan_board, board): board for board in boards}
+    all_boards=CONFIG["boards"]
+    boards=[b for b in all_boards if due(b)]
+    regular=[b for b in boards if b["platform"]!="workday"]
+    workday=[b for b in boards if b["platform"]=="workday"]
+    reasons=Counter()
+    results=Counter()
+    attempts=0
+    deferred=len(all_boards)-len(boards)
+    def record(board,result=None,error=None):
+        nonlocal total_jobs,filtered,already_seen,unknown_dates,stale_dates,failures,attempts
+        attempts+=1
+        platform=board["platform"]
+        if error:
+            failures+=1
+            results[platform+" failed"]+=1
+            reason=f"HTTP {error.code}" if isinstance(error,HTTPError) else type(error).__name__
+            print(f"{board['company']}: unable to fetch jobs ({reason})")
+            return
+        count,matches,counts,rejected=result
+        results[platform+" ok"]+=1
+        total_jobs+=count
+        filtered+=counts["filtered"]
+        already_seen+=counts["seen"]
+        unknown_dates+=counts["unknown"]
+        stale_dates+=counts["stale"]
+        reasons.update(rejected)
+        for key,pair in matches.items():
+            if key not in pending or pair[1]["priority"]>pending[key][1]["priority"]:
+                pending[key]=pair
+        print(f"{board['company']}: {count} jobs, {len(matches)} fresh unseen matches")
+    with ThreadPoolExecutor(max_workers=min(12,max(1,int(CONFIG.get("max_workers",8))))) as pool:
+        futures={pool.submit(scan_board,b):b for b in regular}
         for future in as_completed(futures):
-            board = futures[future]
+            board=futures[future]
             try:
-                count, matches, counts = future.result()
-                total_jobs += count
-                filtered += counts["filtered"]
-                already_seen += counts["seen"]
-                unknown_dates += counts["unknown"]
-                stale_dates += counts["stale"]
-                for key, pair in matches.items():
-                    if key not in pending or pair[1]["priority"] > pending[key][1]["priority"]:
-                        pending[key] = pair
-                print(f"{board['company']}: {count} jobs, {len(matches)} fresh unseen matches")
+                record(board,future.result())
             except Exception as error:
-                failures += 1
-                reason = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
-                print(f"{board['company']}: unable to fetch jobs ({reason})")
-
-    if failures == len(boards):
-        raise RuntimeError("All job boards failed.")
-    print(f"Boards responding: {len(boards)-failures}/{len(boards)}; {total_jobs} collected; {failures} failures.")
+                record(board,error=error)
+    # Workday is intentionally serial and separately scheduled. A rate limit
+    # pauses the entire Workday group, rather than retrying other tenants.
+    retry_after=parse_posted(health.get("workday_retry_after"))
+    if retry_after and retry_after>now:
+        deferred+=len(workday)
+        print(f"Workday cooling down until {retry_after.isoformat()}; {len(workday)} boards deferred.")
+    else:
+        for index,board in enumerate(workday):
+            try:
+                record(board,scan_board(board))
+            except Exception as error:
+                record(board,error=error)
+                if isinstance(error,HTTPError) and error.code==429:
+                    cooldown(error)
+                    deferred+=len(workday)-index-1
+                    break
+    if attempts and failures==attempts:
+        raise RuntimeError("All attempted job boards failed.")
+    print(f"Boards responding: {attempts-failures}/{attempts} attempted; {len(all_boards)} configured; {deferred} deferred; {total_jobs} collected; {failures} failures.")
+    print("Source results:",dict(results))
+    print("Rejection reasons:",dict(reasons))
     print(f"Role/location/eligibility filtered: {filtered}; already sent: {already_seen}.")
-    print(f"Freshness filter: skipped {stale_dates} older and {unknown_dates} undated matches (Workday prefilters dates during collection).")
-    print(f"Found {len(pending)} unseen matching internships within {CONFIG.get('max_post_age_days', 7)} days.")
+    print(f"Freshness filter: skipped {stale_dates} older and {unknown_dates} undated matches (some sources prefilter dates).")
+    print(f"Found {len(pending)} unseen matching internships within {CONFIG.get('max_post_age_days',7)} days.")
     local_tz = ZoneInfo("America/Los_Angeles")
     today = datetime.now(local_tz).date()
     def rank(item):
         job, match = item[1]
         same_day = job.get("posted_days") == 0 if "posted_days" in job else match["posted"].astimezone(local_tz).date() == today
-        return (same_day, match["priority"], match["posted"])
+        return (same_day, match["grad_status"]=="year listed", match["priority"], match["posted"])
     pending = dict(sorted(pending.items(), key=rank, reverse=True))
     if not pending:
         print("No new qualifying jobs. No Discord alert was sent. Use test mode to check delivery.")
