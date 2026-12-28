@@ -1,7 +1,7 @@
 {
   "graduation_year": 2029,
   "target_year": 2027,
-  "max_alerts_per_run": 10,
+  "max_alerts_per_run": 15,
   "allow_remote": false,
   "locations": [
     "San Francisco",
@@ -34,7 +34,18 @@
     "Pasadena",
     "Manhattan",
     "Brooklyn",
-    "Redwood Shores"
+    "Redwood Shores",
+    "Glendale",
+    "Pleasanton",
+    "Emeryville",
+    "San Carlos",
+    "South Bay",
+    "East Bay",
+    "Silicon Valley",
+    "Alameda",
+    "Richmond",
+    "Daly City",
+    "San Francisco Bay Area"
   ],
   "role_terms": [
     "data science",
@@ -75,559 +86,1846 @@
     "research scientist",
     "quantitative analyst",
     "applied research",
-    "business analytics"
+    "business analytics",
+    "software engineering",
+    "ML engineering",
+    "AI engineering",
+    "data & analytics",
+    "data and analytics",
+    "product engineer",
+    "product engineering",
+    "technical intern",
+    "AI research",
+    "AI/ML engineering",
+    "ML research",
+    "technical product",
+    "product operations",
+    "strategy and operations",
+    "strategy & operations",
+    "project management",
+    "program management",
+    "automation engineering",
+    "data platform",
+    "data operations",
+    "AI product",
+    "AI automation"
   ],
   "boards": [
     {
-      "company": "Anthropic",
-      "platform": "greenhouse",
-      "slug": "anthropic"
+      "company": "Adobe",
+      "platform": "workday",
+      "slug": "adobe",
+      "wd": 5,
+      "site": "external_experienced",
+      "priority": 1
     },
     {
-      "company": "Airbnb",
-      "platform": "greenhouse",
-      "slug": "airbnb"
+      "company": "Applied Materials",
+      "platform": "workday",
+      "slug": "amat",
+      "wd": 1,
+      "site": "External",
+      "priority": 1
     },
     {
-      "company": "Datadog",
-      "platform": "greenhouse",
-      "slug": "datadog"
+      "company": "BMO",
+      "platform": "workday",
+      "slug": "bmo",
+      "wd": 3,
+      "site": "External",
+      "priority": 1
     },
     {
-      "company": "Ramp",
+      "company": "Capital One",
+      "platform": "workday",
+      "slug": "capitalone",
+      "wd": 12,
+      "site": "Capital_One",
+      "priority": 1
+    },
+    {
+      "company": "Disney",
+      "platform": "workday",
+      "slug": "disney",
+      "wd": 5,
+      "site": "disneycareer",
+      "priority": 1
+    },
+    {
+      "company": "eBay",
+      "platform": "workday",
+      "slug": "ebay",
+      "wd": 5,
+      "site": "apply",
+      "priority": 1
+    },
+    {
+      "company": "Intel",
+      "platform": "workday",
+      "slug": "intel",
+      "wd": 1,
+      "site": "External",
+      "priority": 1
+    },
+    {
+      "company": "Mastercard",
+      "platform": "workday",
+      "slug": "mastercard",
+      "wd": 1,
+      "site": "CorporateCareers",
+      "priority": 1
+    },
+    {
+      "company": "Northern Trust",
+      "platform": "workday",
+      "slug": "ntrs",
+      "wd": 1,
+      "site": "northerntrust",
+      "priority": 1
+    },
+    {
+      "company": "NVIDIA",
+      "platform": "workday",
+      "slug": "nvidia",
+      "wd": 5,
+      "site": "NVIDIAExternalCareerSite",
+      "priority": 1
+    },
+    {
+      "company": "Salesforce",
+      "platform": "workday",
+      "slug": "salesforce",
+      "wd": 12,
+      "site": "External_Career_Site",
+      "priority": 1
+    },
+    {
+      "company": "Visa",
+      "platform": "workday",
+      "slug": "visa",
+      "wd": 5,
+      "site": "Visa_Early_Careers",
+      "priority": 1
+    },
+    {
+      "company": "Workday",
+      "platform": "workday",
+      "slug": "workday",
+      "wd": 5,
+      "site": "Workday_Early_Career",
+      "priority": 1
+    },
+    {
+      "company": "AfterQuery",
       "platform": "ashby",
-      "slug": "ramp"
+      "slug": "AfterQuery",
+      "portfolio": "YC",
+      "team_size": 30,
+      "batch": "Winter 2025",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/afterquery",
+      "hiring": true,
+      "priority": 3
     },
     {
-      "company": "Notion",
+      "company": "Ambral",
       "platform": "ashby",
-      "slug": "notion"
+      "slug": "ambral",
+      "portfolio": "YC",
+      "team_size": 3,
+      "batch": "Summer 2025",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/ambral",
+      "hiring": true,
+      "priority": 3
     },
     {
-      "company": "Zoox",
+      "company": "Auctor",
+      "platform": "ashby",
+      "slug": "auctor",
+      "portfolio": "YC",
+      "team_size": 25,
+      "batch": "Spring 2025",
+      "location": "New York, NY, USA",
+      "source": "https://www.ycombinator.com/companies/auctor",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Bild AI",
+      "platform": "ashby",
+      "slug": "bild-ai",
+      "portfolio": "YC",
+      "team_size": 5,
+      "batch": "Winter 2025",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/bild-ai",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Brainbase Labs",
+      "platform": "ashby",
+      "slug": "brainbaselabs",
+      "portfolio": "YC",
+      "team_size": 5,
+      "batch": "Winter 2024",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/brainbase-labs",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Capy",
+      "platform": "ashby",
+      "slug": "capy",
+      "portfolio": "YC",
+      "team_size": 6,
+      "batch": "Fall 2024",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/capy",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Circleback",
+      "platform": "ashby",
+      "slug": "circleback",
+      "portfolio": "YC",
+      "team_size": 8,
+      "batch": "Winter 2024",
+      "location": "CA, USA",
+      "source": "https://www.ycombinator.com/companies/circleback",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "ClaimSorted",
+      "platform": "ashby",
+      "slug": "claimsorted",
+      "portfolio": "YC",
+      "team_size": 20,
+      "batch": "Summer 2024",
+      "location": "",
+      "source": "https://www.ycombinator.com/companies/claimsorted",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Concept",
+      "platform": "ashby",
+      "slug": "concept",
+      "portfolio": "a16z",
+      "priority": 3
+    },
+    {
+      "company": "CTGT",
+      "platform": "ashby",
+      "slug": "ctgt",
+      "portfolio": "YC",
+      "team_size": 6,
+      "batch": "Fall 2024",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/ctgt",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Dedalus Labs",
+      "platform": "ashby",
+      "slug": "dedalus-labs",
+      "portfolio": "YC",
+      "team_size": 10,
+      "batch": "Summer 2025",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/dedalus-labs",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "Eloquent AI",
+      "platform": "ashby",
+      "slug": "eloquentai",
+      "portfolio": "YC",
+      "team_size": 5,
+      "batch": "Spring 2025",
+      "location": "San Francisco, CA, USA",
+      "source": "https://www.ycombinator.com/companies/eloquent-ai",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "HappyRobot",
+      "platform": "ashby",
+      "slug": "happyrobot.ai",
+      "portfolio": "YC / a16z",
+      "priority": 3
+    },
+    {
+      "company": "Hypercubic",
+      "platform": "ashby",
+      "slug": "hypercubic",
+      "portfolio": "YC",
+      "team_size": 2,
+      "batch": "Fall 2025",
+      "location": "CA, USA",
+      "source": "https://www.ycombinator.com/companies/hypercubic",
+      "hiring": false,
+      "priority": 3
+    },
+    {
+      "company": "Kastle",
+      "platform": "ashby",
+      "slug": "kastle",
+      "portfolio": "YC",
+      "team_size": 10,
+      "batch": "Summer 2024",
+      "location": "CA, USA",
+      "source": "https://www.ycombinator.com/companies/kastle",
+      "hiring": true,
+      "priority": 3
+    },
+    {
+      "company": "1X",
+      "platform": "ashby",
+      "slug": "1x",
+      "priority": 2
+    },
+    {
+      "company": "Abby Care",
+      "platform": "ashby",
+      "slug": "abby-care",
+      "priority": 2
+    },
+    {
+      "company": "Airwallex",
+      "platform": "ashby",
+      "slug": "airwallex",
+      "priority": 2
+    },
+    {
+      "company": "Alpaca",
+      "platform": "greenhouse",
+      "slug": "alpaca",
+      "priority": 2
+    },
+    {
+      "company": "Altana AI",
+      "platform": "greenhouse",
+      "slug": "altanaai",
+      "priority": 2
+    },
+    {
+      "company": "AngelList",
       "platform": "lever",
-      "slug": "zoox"
+      "slug": "angellist",
+      "priority": 2
     },
     {
-      "company": "Simbe Robotics",
+      "company": "Anrok",
+      "platform": "ashby",
+      "slug": "anrok",
+      "priority": 2
+    },
+    {
+      "company": "AppZen",
       "platform": "lever",
-      "slug": "SimbeRobotics"
+      "slug": "appzen",
+      "priority": 2
     },
     {
-      "company": "Match Group",
+      "company": "Arize AI",
+      "platform": "greenhouse",
+      "slug": "arizeai",
+      "priority": 2
+    },
+    {
+      "company": "Artera",
       "platform": "lever",
-      "slug": "matchgroup"
+      "slug": "artera",
+      "priority": 2
     },
     {
-      "company": "OpenAI",
+      "company": "Ashby",
       "platform": "ashby",
-      "slug": "openai"
+      "slug": "ashby",
+      "priority": 2
     },
     {
-      "company": "Perplexity",
+      "company": "Assembled",
       "platform": "ashby",
-      "slug": "perplexity"
+      "slug": "assembledhq",
+      "priority": 2
     },
     {
-      "company": "Replit",
+      "company": "Astronomer",
       "platform": "ashby",
-      "slug": "replit"
+      "slug": "astronomer",
+      "priority": 2
     },
     {
-      "company": "Cursor",
-      "platform": "ashby",
-      "slug": "cursor"
-    },
-    {
-      "company": "Harvey",
-      "platform": "ashby",
-      "slug": "harvey"
-    },
-    {
-      "company": "Sierra",
-      "platform": "ashby",
-      "slug": "sierra"
-    },
-    {
-      "company": "Decagon",
-      "platform": "ashby",
-      "slug": "decagon"
-    },
-    {
-      "company": "Character.ai",
-      "platform": "ashby",
-      "slug": "character"
-    },
-    {
-      "company": "HeyGen",
+      "company": "Attentive",
       "platform": "greenhouse",
-      "slug": "heygen"
+      "slug": "attentive",
+      "priority": 2
     },
     {
-      "company": "Together AI",
+      "company": "B12",
       "platform": "greenhouse",
-      "slug": "togetherai"
-    },
-    {
-      "company": "Lightning AI",
-      "platform": "greenhouse",
-      "slug": "lightningai"
-    },
-    {
-      "company": "Twelve Labs",
-      "platform": "ashby",
-      "slug": "twelve-labs"
-    },
-    {
-      "company": "Suno",
-      "platform": "ashby",
-      "slug": "suno"
-    },
-    {
-      "company": "Pika",
-      "platform": "ashby",
-      "slug": "pika"
-    },
-    {
-      "company": "Hebbia",
-      "platform": "ashby",
-      "slug": "hebbia-ai"
-    },
-    {
-      "company": "Cartesia",
-      "platform": "ashby",
-      "slug": "cartesia"
+      "slug": "b12",
+      "priority": 2
     },
     {
       "company": "Baseten",
       "platform": "ashby",
-      "slug": "baseten"
+      "slug": "baseten",
+      "priority": 2
     },
     {
-      "company": "LangChain",
+      "company": "Betterment",
+      "platform": "greenhouse",
+      "slug": "betterment",
+      "priority": 2
+    },
+    {
+      "company": "Blend",
+      "platform": "greenhouse",
+      "slug": "blend",
+      "priority": 2
+    },
+    {
+      "company": "Braze",
+      "platform": "greenhouse",
+      "slug": "braze",
+      "priority": 2
+    },
+    {
+      "company": "BrightHire",
+      "platform": "greenhouse",
+      "slug": "brighthire",
+      "priority": 2
+    },
+    {
+      "company": "Bubble",
       "platform": "ashby",
-      "slug": "langchain"
+      "slug": "bubble",
+      "priority": 2
     },
     {
-      "company": "Retell AI",
+      "company": "Builder.io",
+      "platform": "greenhouse",
+      "slug": "builder",
+      "priority": 2
+    },
+    {
+      "company": "BuildOps",
+      "platform": "greenhouse",
+      "slug": "buildops",
+      "priority": 2
+    },
+    {
+      "company": "Candid Health",
       "platform": "ashby",
-      "slug": "retell-ai"
+      "slug": "candidhealth",
+      "priority": 2
     },
     {
-      "company": "Mercor",
+      "company": "Cartesia",
       "platform": "ashby",
-      "slug": "mercor"
+      "slug": "cartesia",
+      "priority": 2
     },
     {
-      "company": "Glean",
+      "company": "Chainguard",
       "platform": "greenhouse",
-      "slug": "gleanwork"
+      "slug": "chainguard",
+      "priority": 2
     },
     {
-      "company": "Cresta",
+      "company": "Charlie Health",
       "platform": "greenhouse",
-      "slug": "cresta"
+      "slug": "charliehealth",
+      "priority": 2
     },
     {
-      "company": "C3.ai",
+      "company": "Check",
       "platform": "greenhouse",
-      "slug": "c3iot"
-    },
-    {
-      "company": "EliseAI",
-      "platform": "ashby",
-      "slug": "eliseai"
-    },
-    {
-      "company": "Deepgram",
-      "platform": "ashby",
-      "slug": "deepgram"
-    },
-    {
-      "company": "Scale AI",
-      "platform": "greenhouse",
-      "slug": "scaleai"
-    },
-    {
-      "company": "Cerebras",
-      "platform": "greenhouse",
-      "slug": "cerebrassystems"
-    },
-    {
-      "company": "Dataiku",
-      "platform": "greenhouse",
-      "slug": "dataiku"
-    },
-    {
-      "company": "Domino Data Lab",
-      "platform": "greenhouse",
-      "slug": "dominodatalab"
-    },
-    {
-      "company": "Fivetran",
-      "platform": "greenhouse",
-      "slug": "fivetran"
-    },
-    {
-      "company": "Databricks",
-      "platform": "greenhouse",
-      "slug": "databricks"
-    },
-    {
-      "company": "Snowflake",
-      "platform": "ashby",
-      "slug": "snowflake"
-    },
-    {
-      "company": "MongoDB",
-      "platform": "greenhouse",
-      "slug": "mongodb"
-    },
-    {
-      "company": "ClickHouse",
-      "platform": "greenhouse",
-      "slug": "clickhouse"
-    },
-    {
-      "company": "Vercel",
-      "platform": "greenhouse",
-      "slug": "vercel"
-    },
-    {
-      "company": "CoreWeave",
-      "platform": "greenhouse",
-      "slug": "coreweave"
-    },
-    {
-      "company": "Docker",
-      "platform": "ashby",
-      "slug": "docker"
-    },
-    {
-      "company": "dbt Labs",
-      "platform": "greenhouse",
-      "slug": "dbtlabsinc"
-    },
-    {
-      "company": "Nebius",
-      "platform": "greenhouse",
-      "slug": "nebius"
-    },
-    {
-      "company": "Crusoe",
-      "platform": "ashby",
-      "slug": "crusoe"
-    },
-    {
-      "company": "Illumio",
-      "platform": "ashby",
-      "slug": "illumio"
-    },
-    {
-      "company": "LiveKit",
-      "platform": "ashby",
-      "slug": "livekit"
-    },
-    {
-      "company": "Hex",
-      "platform": "greenhouse",
-      "slug": "hextechnologies"
-    },
-    {
-      "company": "Stripe",
-      "platform": "greenhouse",
-      "slug": "stripe"
-    },
-    {
-      "company": "Mercury",
-      "platform": "greenhouse",
-      "slug": "mercury"
-    },
-    {
-      "company": "Brex",
-      "platform": "greenhouse",
-      "slug": "brex"
-    },
-    {
-      "company": "Plaid",
-      "platform": "ashby",
-      "slug": "plaid"
-    },
-    {
-      "company": "Robinhood",
-      "platform": "greenhouse",
-      "slug": "robinhood"
-    },
-    {
-      "company": "Affirm",
-      "platform": "greenhouse",
-      "slug": "affirm"
-    },
-    {
-      "company": "Chime",
-      "platform": "greenhouse",
-      "slug": "chime"
-    },
-    {
-      "company": "Carta",
-      "platform": "greenhouse",
-      "slug": "carta"
-    },
-    {
-      "company": "Addepar",
-      "platform": "greenhouse",
-      "slug": "addepar1"
-    },
-    {
-      "company": "Wealthfront",
-      "platform": "lever",
-      "slug": "wealthfront"
-    },
-    {
-      "company": "Upstart",
-      "platform": "greenhouse",
-      "slug": "upstart"
-    },
-    {
-      "company": "Clear Street",
-      "platform": "greenhouse",
-      "slug": "clearstreet"
-    },
-    {
-      "company": "Schonfeld",
-      "platform": "greenhouse",
-      "slug": "schonfeld"
-    },
-    {
-      "company": "Coinbase",
-      "platform": "greenhouse",
-      "slug": "coinbase"
-    },
-    {
-      "company": "Figma",
-      "platform": "greenhouse",
-      "slug": "figma"
-    },
-    {
-      "company": "Linear",
-      "platform": "ashby",
-      "slug": "linear"
-    },
-    {
-      "company": "Webflow",
-      "platform": "greenhouse",
-      "slug": "webflow"
-    },
-    {
-      "company": "Descript",
-      "platform": "greenhouse",
-      "slug": "descript"
-    },
-    {
-      "company": "Asana",
-      "platform": "greenhouse",
-      "slug": "asana"
-    },
-    {
-      "company": "Zapier",
-      "platform": "ashby",
-      "slug": "zapier"
-    },
-    {
-      "company": "Dropbox",
-      "platform": "greenhouse",
-      "slug": "dropbox"
-    },
-    {
-      "company": "Airtable",
-      "platform": "greenhouse",
-      "slug": "airtable"
-    },
-    {
-      "company": "Mixpanel",
-      "platform": "greenhouse",
-      "slug": "mixpanel"
-    },
-    {
-      "company": "Amplitude",
-      "platform": "greenhouse",
-      "slug": "amplitude"
-    },
-    {
-      "company": "Hightouch",
-      "platform": "greenhouse",
-      "slug": "hightouch"
-    },
-    {
-      "company": "Sigma Computing",
-      "platform": "greenhouse",
-      "slug": "sigmacomputing"
-    },
-    {
-      "company": "Samsara",
-      "platform": "greenhouse",
-      "slug": "samsara"
-    },
-    {
-      "company": "AlphaSense",
-      "platform": "greenhouse",
-      "slug": "alphasense"
-    },
-    {
-      "company": "Moloco",
-      "platform": "greenhouse",
-      "slug": "moloco"
+      "slug": "check",
+      "priority": 2
     },
     {
       "company": "Clay",
       "platform": "ashby",
-      "slug": "claylabs"
+      "slug": "claylabs",
+      "portfolio": "Sequoia",
+      "priority": 2
     },
     {
-      "company": "Palantir",
+      "company": "Cleerly",
+      "platform": "greenhouse",
+      "slug": "cleerlyhealth",
+      "priority": 2
+    },
+    {
+      "company": "ClickUp",
+      "platform": "ashby",
+      "slug": "clickup",
+      "priority": 2
+    },
+    {
+      "company": "Clipboard Health",
+      "platform": "ashby",
+      "slug": "clipboard",
+      "priority": 2
+    },
+    {
+      "company": "Cobot",
+      "platform": "ashby",
+      "slug": "cobot",
+      "priority": 2
+    },
+    {
+      "company": "Cockroach Labs",
+      "platform": "greenhouse",
+      "slug": "cockroachlabs",
+      "priority": 2
+    },
+    {
+      "company": "Commure",
+      "platform": "ashby",
+      "slug": "commure",
+      "priority": 2
+    },
+    {
+      "company": "Composio",
+      "platform": "ashby",
+      "slug": "composio",
+      "priority": 2
+    },
+    {
+      "company": "Contentful",
+      "platform": "greenhouse",
+      "slug": "contentful",
+      "priority": 2
+    },
+    {
+      "company": "Counsel",
+      "platform": "ashby",
+      "slug": "counsel",
+      "priority": 2
+    },
+    {
+      "company": "Creatify",
+      "platform": "ashby",
+      "slug": "creatify",
+      "priority": 2
+    },
+    {
+      "company": "Credal",
+      "platform": "ashby",
+      "slug": "credal",
+      "priority": 2
+    },
+    {
+      "company": "Cresta",
+      "platform": "greenhouse",
+      "slug": "cresta",
+      "priority": 2
+    },
+    {
+      "company": "Cribl",
+      "platform": "greenhouse",
+      "slug": "cribl",
+      "priority": 2
+    },
+    {
+      "company": "Customer.io",
+      "platform": "greenhouse",
+      "slug": "customerio",
+      "priority": 2
+    },
+    {
+      "company": "Dandy",
+      "platform": "ashby",
+      "slug": "dandy",
+      "priority": 2
+    },
+    {
+      "company": "Decagon",
+      "platform": "ashby",
+      "slug": "decagon",
+      "priority": 2
+    },
+    {
+      "company": "Ditto",
+      "platform": "ashby",
+      "slug": "ditto",
+      "priority": 2
+    },
+    {
+      "company": "Earnin",
+      "platform": "greenhouse",
+      "slug": "earnin",
+      "priority": 2
+    },
+    {
+      "company": "ElevenLabs",
+      "platform": "ashby",
+      "slug": "elevenlabs",
+      "priority": 2
+    },
+    {
+      "company": "Envoy",
+      "platform": "ashby",
+      "slug": "envoy",
+      "priority": 2
+    },
+    {
+      "company": "Equip",
+      "platform": "ashby",
+      "slug": "equip",
+      "priority": 2
+    },
+    {
+      "company": "Etched",
+      "platform": "ashby",
+      "slug": "Etched",
+      "priority": 2,
+      "portfolio": "Sequoia"
+    },
+    {
+      "company": "Everlaw",
+      "platform": "greenhouse",
+      "slug": "everlaw",
+      "priority": 2
+    },
+    {
+      "company": "Field AI",
       "platform": "lever",
-      "slug": "palantir"
+      "slug": "field-ai",
+      "priority": 2
     },
     {
-      "company": "CLEAR",
-      "platform": "greenhouse",
-      "slug": "clear"
+      "company": "Finalis",
+      "platform": "ashby",
+      "slug": "finalis",
+      "priority": 2
     },
     {
-      "company": "DoorDash",
-      "platform": "greenhouse",
-      "slug": "doordashusa"
-    },
-    {
-      "company": "Instacart",
-      "platform": "greenhouse",
-      "slug": "instacart"
-    },
-    {
-      "company": "Pinterest",
-      "platform": "greenhouse",
-      "slug": "pinterest"
-    },
-    {
-      "company": "Lyft",
-      "platform": "greenhouse",
-      "slug": "lyft"
-    },
-    {
-      "company": "Roblox",
-      "platform": "greenhouse",
-      "slug": "roblox"
-    },
-    {
-      "company": "Discord",
-      "platform": "greenhouse",
-      "slug": "discord"
-    },
-    {
-      "company": "Reddit",
-      "platform": "greenhouse",
-      "slug": "reddit"
-    },
-    {
-      "company": "Duolingo",
-      "platform": "greenhouse",
-      "slug": "duolingo"
-    },
-    {
-      "company": "Tubi",
-      "platform": "greenhouse",
-      "slug": "tubitv"
-    },
-    {
-      "company": "Quizlet",
+      "company": "Finix",
       "platform": "lever",
-      "slug": "quizlet-2"
+      "slug": "finix",
+      "priority": 2
     },
     {
-      "company": "Whatnot",
+      "company": "FleetWorks",
       "platform": "ashby",
-      "slug": "whatnot"
+      "slug": "fleetworks",
+      "priority": 2
     },
     {
-      "company": "Handshake",
-      "platform": "ashby",
-      "slug": "handshake"
-    },
-    {
-      "company": "Abridge",
-      "platform": "ashby",
-      "slug": "abridge"
-    },
-    {
-      "company": "Spring Health",
+      "company": "Flex",
       "platform": "greenhouse",
-      "slug": "springhealth66"
+      "slug": "flex",
+      "priority": 2
     },
     {
-      "company": "Oscar Health",
+      "company": "Forethought",
       "platform": "greenhouse",
-      "slug": "oscar"
+      "slug": "forethought",
+      "priority": 2
+    },
+    {
+      "company": "Formic",
+      "platform": "greenhouse",
+      "slug": "formic",
+      "priority": 2
+    },
+    {
+      "company": "Forter",
+      "platform": "greenhouse",
+      "slug": "forter",
+      "priority": 2
+    },
+    {
+      "company": "Front",
+      "platform": "ashby",
+      "slug": "frontcareers",
+      "priority": 2
+    },
+    {
+      "company": "Fullstory",
+      "platform": "ashby",
+      "slug": "fullstory",
+      "priority": 2
+    },
+    {
+      "company": "Garner Health",
+      "platform": "greenhouse",
+      "slug": "garnerhealth",
+      "priority": 2
+    },
+    {
+      "company": "Gecko Robotics",
+      "platform": "ashby",
+      "slug": "gecko-robotics",
+      "priority": 2
+    },
+    {
+      "company": "GovWell",
+      "platform": "ashby",
+      "slug": "govwell",
+      "priority": 2
+    },
+    {
+      "company": "Greenlight",
+      "platform": "lever",
+      "slug": "greenlight",
+      "priority": 2
+    },
+    {
+      "company": "Grow Therapy",
+      "platform": "greenhouse",
+      "slug": "growtherapy",
+      "priority": 2
+    },
+    {
+      "company": "Hebbia",
+      "platform": "ashby",
+      "slug": "hebbia-ai",
+      "priority": 2
+    },
+    {
+      "company": "Heron Data",
+      "platform": "ashby",
+      "slug": "herondata",
+      "priority": 2
+    },
+    {
+      "company": "Hex",
+      "platform": "greenhouse",
+      "slug": "hextechnologies",
+      "portfolio": "Sequoia / a16z",
+      "priority": 2
+    },
+    {
+      "company": "Hinge Health",
+      "platform": "ashby",
+      "slug": "hinge-health",
+      "priority": 2
+    },
+    {
+      "company": "Hive",
+      "platform": "lever",
+      "slug": "hive",
+      "priority": 2
+    },
+    {
+      "company": "Ideogram",
+      "platform": "ashby",
+      "slug": "ideogram",
+      "priority": 2
+    },
+    {
+      "company": "Illumio",
+      "platform": "ashby",
+      "slug": "illumio",
+      "priority": 2
+    },
+    {
+      "company": "Imply",
+      "platform": "greenhouse",
+      "slug": "imply",
+      "priority": 2
+    },
+    {
+      "company": "Imprint",
+      "platform": "ashby",
+      "slug": "imprint",
+      "priority": 2
+    },
+    {
+      "company": "Intercom",
+      "platform": "greenhouse",
+      "slug": "intercom",
+      "priority": 2
+    },
+    {
+      "company": "Ironclad",
+      "platform": "ashby",
+      "slug": "ironcladhq",
+      "priority": 2
+    },
+    {
+      "company": "Iterable",
+      "platform": "greenhouse",
+      "slug": "iterable",
+      "priority": 2
+    },
+    {
+      "company": "Jellyfish",
+      "platform": "ashby",
+      "slug": "jellyfish",
+      "priority": 2
+    },
+    {
+      "company": "Juniper Square",
+      "platform": "ashby",
+      "slug": "junipersquare",
+      "priority": 2
+    },
+    {
+      "company": "Kiavi",
+      "platform": "greenhouse",
+      "slug": "kiavi",
+      "priority": 2
+    },
+    {
+      "company": "Komodo Health",
+      "platform": "greenhouse",
+      "slug": "komodohealth",
+      "priority": 2
+    },
+    {
+      "company": "LangChain",
+      "platform": "ashby",
+      "slug": "langchain",
+      "portfolio": "Sequoia",
+      "priority": 2
+    },
+    {
+      "company": "LaunchDarkly",
+      "platform": "greenhouse",
+      "slug": "launchdarkly",
+      "priority": 2
+    },
+    {
+      "company": "Levels",
+      "platform": "ashby",
+      "slug": "levels",
+      "priority": 2
+    },
+    {
+      "company": "LiveKit",
+      "platform": "ashby",
+      "slug": "livekit",
+      "priority": 2
+    },
+    {
+      "company": "Machinify",
+      "platform": "greenhouse",
+      "slug": "machinifyinc",
+      "priority": 2
+    },
+    {
+      "company": "Maven Clinic",
+      "platform": "greenhouse",
+      "slug": "mavenclinic",
+      "priority": 2
+    },
+    {
+      "company": "Maybern",
+      "platform": "ashby",
+      "slug": "maybern",
+      "priority": 2
+    },
+    {
+      "company": "Mercor",
+      "platform": "ashby",
+      "slug": "mercor",
+      "priority": 2
+    },
+    {
+      "company": "Metabase",
+      "platform": "lever",
+      "slug": "metabase",
+      "priority": 2
+    },
+    {
+      "company": "Midi Health",
+      "platform": "greenhouse",
+      "slug": "midihealth",
+      "priority": 2
+    },
+    {
+      "company": "Mirage",
+      "platform": "ashby",
+      "slug": "mirage",
+      "priority": 2
+    },
+    {
+      "company": "Modal",
+      "platform": "ashby",
+      "slug": "modal",
+      "priority": 2
+    },
+    {
+      "company": "Mosey",
+      "platform": "ashby",
+      "slug": "mosey",
+      "priority": 2
+    },
+    {
+      "company": "Mural",
+      "platform": "ashby",
+      "slug": "mural",
+      "priority": 2
+    },
+    {
+      "company": "Narvar",
+      "platform": "greenhouse",
+      "slug": "narvar",
+      "priority": 2
+    },
+    {
+      "company": "NexHealth",
+      "platform": "greenhouse",
+      "slug": "nexhealth",
+      "priority": 2
+    },
+    {
+      "company": "ngrok",
+      "platform": "greenhouse",
+      "slug": "ngrokinc",
+      "priority": 2
+    },
+    {
+      "company": "Nooks",
+      "platform": "ashby",
+      "slug": "nooks",
+      "priority": 2
+    },
+    {
+      "company": "Nova Credit",
+      "platform": "greenhouse",
+      "slug": "novacredit",
+      "priority": 2
+    },
+    {
+      "company": "OnePay",
+      "platform": "ashby",
+      "slug": "oneapp",
+      "priority": 2
+    },
+    {
+      "company": "OpusClip",
+      "platform": "ashby",
+      "slug": "opusclip",
+      "priority": 2
+    },
+    {
+      "company": "Orb",
+      "platform": "ashby",
+      "slug": "orb",
+      "priority": 2
+    },
+    {
+      "company": "Orum",
+      "platform": "ashby",
+      "slug": "orum",
+      "priority": 2
+    },
+    {
+      "company": "Otter.ai",
+      "platform": "greenhouse",
+      "slug": "otterai",
+      "priority": 2
+    },
+    {
+      "company": "Pallet",
+      "platform": "greenhouse",
+      "slug": "pallet",
+      "priority": 2
+    },
+    {
+      "company": "Panther",
+      "platform": "greenhouse",
+      "slug": "pantherlabs",
+      "priority": 2
+    },
+    {
+      "company": "Parafin",
+      "platform": "ashby",
+      "slug": "parafin",
+      "priority": 2
+    },
+    {
+      "company": "Persona",
+      "platform": "ashby",
+      "slug": "persona",
+      "priority": 2
+    },
+    {
+      "company": "Pika",
+      "platform": "ashby",
+      "slug": "pika",
+      "priority": 2
+    },
+    {
+      "company": "Pilot",
+      "platform": "greenhouse",
+      "slug": "pilothq",
+      "priority": 2
+    },
+    {
+      "company": "Pylon",
+      "platform": "ashby",
+      "slug": "pylon-labs",
+      "priority": 2
     },
     {
       "company": "Rad AI",
       "platform": "ashby",
-      "slug": "radai"
+      "slug": "radai",
+      "priority": 2
+    },
+    {
+      "company": "Read AI",
+      "platform": "ashby",
+      "slug": "read-ai",
+      "priority": 2
+    },
+    {
+      "company": "Regrello",
+      "platform": "lever",
+      "slug": "regrello",
+      "priority": 2
+    },
+    {
+      "company": "Render",
+      "platform": "ashby",
+      "slug": "render",
+      "priority": 2
+    },
+    {
+      "company": "Retell AI",
+      "platform": "ashby",
+      "slug": "retell-ai",
+      "priority": 2
+    },
+    {
+      "company": "RevenueCat",
+      "platform": "ashby",
+      "slug": "revenuecat",
+      "priority": 2
+    },
+    {
+      "company": "Ridgeline",
+      "platform": "greenhouse",
+      "slug": "ridgeline",
+      "priority": 2
+    },
+    {
+      "company": "Ro",
+      "platform": "lever",
+      "slug": "ro",
+      "priority": 2
+    },
+    {
+      "company": "Robust AI",
+      "platform": "lever",
+      "slug": "robust-ai",
+      "priority": 2
+    },
+    {
+      "company": "Rocket Money",
+      "platform": "greenhouse",
+      "slug": "truebill",
+      "priority": 2
+    },
+    {
+      "company": "Runway",
+      "platform": "ashby",
+      "slug": "runway",
+      "priority": 2
+    },
+    {
+      "company": "Scribe",
+      "platform": "ashby",
+      "slug": "scribe",
+      "priority": 2
+    },
+    {
+      "company": "Secureframe",
+      "platform": "lever",
+      "slug": "secureframe",
+      "priority": 2
+    },
+    {
+      "company": "Semgrep",
+      "platform": "ashby",
+      "slug": "semgrep",
+      "priority": 2
+    },
+    {
+      "company": "Shield AI",
+      "platform": "lever",
+      "slug": "shieldai",
+      "priority": 2
+    },
+    {
+      "company": "Sift",
+      "platform": "ashby",
+      "slug": "siftstack",
+      "priority": 2
+    },
+    {
+      "company": "Simbe Robotics",
+      "platform": "lever",
+      "slug": "SimbeRobotics",
+      "priority": 2
+    },
+    {
+      "company": "Siro",
+      "platform": "ashby",
+      "slug": "siro",
+      "priority": 2
+    },
+    {
+      "company": "SmithRx",
+      "platform": "greenhouse",
+      "slug": "smithrx",
+      "priority": 2
+    },
+    {
+      "company": "Speechify",
+      "platform": "greenhouse",
+      "slug": "speechify",
+      "priority": 2
+    },
+    {
+      "company": "SpotOn",
+      "platform": "ashby",
+      "slug": "spoton",
+      "priority": 2
+    },
+    {
+      "company": "SpruceID",
+      "platform": "lever",
+      "slug": "sprucesystems",
+      "priority": 2
+    },
+    {
+      "company": "StackBlitz",
+      "platform": "greenhouse",
+      "slug": "stackblitz",
+      "priority": 2
+    },
+    {
+      "company": "Stedi",
+      "platform": "ashby",
+      "slug": "stedi",
+      "priority": 2
+    },
+    {
+      "company": "Stytch",
+      "platform": "ashby",
+      "slug": "stytch",
+      "priority": 2
     },
     {
       "company": "Suki",
       "platform": "greenhouse",
-      "slug": "suki"
+      "slug": "suki",
+      "priority": 2
     },
     {
-      "company": "Benchling",
+      "company": "Suno",
       "platform": "ashby",
-      "slug": "benchling"
+      "slug": "suno",
+      "priority": 2
     },
     {
-      "company": "Skydio",
+      "company": "Tailscale",
+      "platform": "greenhouse",
+      "slug": "tailscale",
+      "priority": 2
+    },
+    {
+      "company": "Tebra",
+      "platform": "greenhouse",
+      "slug": "tebra",
+      "priority": 2
+    },
+    {
+      "company": "Teleport",
       "platform": "ashby",
-      "slug": "skydio"
+      "slug": "goteleport",
+      "priority": 2
+    },
+    {
+      "company": "Temporal",
+      "platform": "greenhouse",
+      "slug": "temporaltechnologies",
+      "priority": 2
+    },
+    {
+      "company": "Tennr",
+      "platform": "ashby",
+      "slug": "tennr",
+      "priority": 2
+    },
+    {
+      "company": "The Browser Company",
+      "platform": "ashby",
+      "slug": "the browser company",
+      "priority": 2
+    },
+    {
+      "company": "Timely",
+      "platform": "ashby",
+      "slug": "timely",
+      "priority": 2
+    },
+    {
+      "company": "Tines",
+      "platform": "greenhouse",
+      "slug": "tines",
+      "priority": 2
+    },
+    {
+      "company": "Twelve Labs",
+      "platform": "ashby",
+      "slug": "twelve-labs",
+      "priority": 2
+    },
+    {
+      "company": "Typeface",
+      "platform": "greenhouse",
+      "slug": "typeface",
+      "priority": 2
+    },
+    {
+      "company": "Ujet",
+      "platform": "greenhouse",
+      "slug": "ujet",
+      "priority": 2
+    },
+    {
+      "company": "Unqork",
+      "platform": "greenhouse",
+      "slug": "unqork",
+      "priority": 2
+    },
+    {
+      "company": "Upgrade",
+      "platform": "greenhouse",
+      "slug": "upgrade",
+      "priority": 2
+    },
+    {
+      "company": "Valon",
+      "platform": "ashby",
+      "slug": "Valon",
+      "portfolio": "a16z",
+      "priority": 2
+    },
+    {
+      "company": "Vanta",
+      "platform": "ashby",
+      "slug": "vanta",
+      "priority": 2
+    },
+    {
+      "company": "Vizcom",
+      "platform": "ashby",
+      "slug": "vizcom",
+      "priority": 2
+    },
+    {
+      "company": "Waabi",
+      "platform": "lever",
+      "slug": "waabi",
+      "priority": 2
+    },
+    {
+      "company": "WorkBoard",
+      "platform": "greenhouse",
+      "slug": "workboard",
+      "priority": 2
+    },
+    {
+      "company": "WorkOS",
+      "platform": "ashby",
+      "slug": "workos",
+      "priority": 2
+    },
+    {
+      "company": "Wrapbook",
+      "platform": "ashby",
+      "slug": "wrapbook",
+      "priority": 2
+    },
+    {
+      "company": "Zest AI",
+      "platform": "greenhouse",
+      "slug": "zestai",
+      "priority": 2
+    },
+    {
+      "company": "Zip",
+      "platform": "ashby",
+      "slug": "zip",
+      "priority": 2
+    },
+    {
+      "company": "Abridge",
+      "platform": "ashby",
+      "slug": "abridge",
+      "priority": 1
+    },
+    {
+      "company": "Addepar",
+      "platform": "greenhouse",
+      "slug": "addepar1",
+      "priority": 1
+    },
+    {
+      "company": "Affirm",
+      "platform": "greenhouse",
+      "slug": "affirm",
+      "priority": 1
+    },
+    {
+      "company": "Airbnb",
+      "platform": "greenhouse",
+      "slug": "airbnb",
+      "priority": 1
+    },
+    {
+      "company": "Airtable",
+      "platform": "greenhouse",
+      "slug": "airtable",
+      "priority": 1
+    },
+    {
+      "company": "AlphaSense",
+      "platform": "greenhouse",
+      "slug": "alphasense",
+      "priority": 1
+    },
+    {
+      "company": "Amplitude",
+      "platform": "greenhouse",
+      "slug": "amplitude",
+      "priority": 1
     },
     {
       "company": "Anduril",
       "platform": "greenhouse",
-      "slug": "andurilindustries"
+      "slug": "andurilindustries",
+      "priority": 1
     },
     {
-      "company": "Planet Labs",
+      "company": "Anthropic",
       "platform": "greenhouse",
-      "slug": "planetlabs"
+      "slug": "anthropic",
+      "portfolio": "Sequoia",
+      "priority": 1
     },
     {
-      "company": "Verkada",
+      "company": "Asana",
       "platform": "greenhouse",
-      "slug": "verkada"
+      "slug": "asana",
+      "priority": 1
     },
     {
-      "company": "The New York Times",
-      "platform": "greenhouse",
-      "slug": "thenewyorktimes"
+      "company": "Benchling",
+      "platform": "ashby",
+      "slug": "benchling",
+      "priority": 1
     },
     {
-      "company": "Roku",
+      "company": "Brex",
       "platform": "greenhouse",
-      "slug": "roku"
+      "slug": "brex",
+      "priority": 1
+    },
+    {
+      "company": "C3.ai",
+      "platform": "greenhouse",
+      "slug": "c3iot",
+      "priority": 1
+    },
+    {
+      "company": "Carta",
+      "platform": "greenhouse",
+      "slug": "carta",
+      "priority": 1
+    },
+    {
+      "company": "Cerebras",
+      "platform": "greenhouse",
+      "slug": "cerebrassystems",
+      "priority": 1
+    },
+    {
+      "company": "Character.ai",
+      "platform": "ashby",
+      "slug": "character",
+      "priority": 1
+    },
+    {
+      "company": "Chime",
+      "platform": "greenhouse",
+      "slug": "chime",
+      "priority": 1
+    },
+    {
+      "company": "CLEAR",
+      "platform": "greenhouse",
+      "slug": "clear",
+      "priority": 1
+    },
+    {
+      "company": "Clear Street",
+      "platform": "greenhouse",
+      "slug": "clearstreet",
+      "priority": 1
+    },
+    {
+      "company": "ClickHouse",
+      "platform": "greenhouse",
+      "slug": "clickhouse",
+      "priority": 1
+    },
+    {
+      "company": "Coinbase",
+      "platform": "greenhouse",
+      "slug": "coinbase",
+      "priority": 1
+    },
+    {
+      "company": "CoreWeave",
+      "platform": "greenhouse",
+      "slug": "coreweave",
+      "priority": 1
+    },
+    {
+      "company": "Crusoe",
+      "platform": "ashby",
+      "slug": "crusoe",
+      "priority": 1
+    },
+    {
+      "company": "Cursor",
+      "platform": "ashby",
+      "slug": "cursor",
+      "priority": 1
+    },
+    {
+      "company": "Databricks",
+      "platform": "greenhouse",
+      "slug": "databricks",
+      "priority": 1
+    },
+    {
+      "company": "Datadog",
+      "platform": "greenhouse",
+      "slug": "datadog",
+      "priority": 1
+    },
+    {
+      "company": "Dataiku",
+      "platform": "greenhouse",
+      "slug": "dataiku",
+      "priority": 1
+    },
+    {
+      "company": "dbt Labs",
+      "platform": "greenhouse",
+      "slug": "dbtlabsinc",
+      "priority": 1
+    },
+    {
+      "company": "Deepgram",
+      "platform": "ashby",
+      "slug": "deepgram",
+      "priority": 1
+    },
+    {
+      "company": "Descript",
+      "platform": "greenhouse",
+      "slug": "descript",
+      "priority": 1
+    },
+    {
+      "company": "Discord",
+      "platform": "greenhouse",
+      "slug": "discord",
+      "priority": 1
+    },
+    {
+      "company": "Docker",
+      "platform": "ashby",
+      "slug": "docker",
+      "priority": 1
+    },
+    {
+      "company": "Domino Data Lab",
+      "platform": "greenhouse",
+      "slug": "dominodatalab",
+      "priority": 1
+    },
+    {
+      "company": "DoorDash",
+      "platform": "greenhouse",
+      "slug": "doordashusa",
+      "priority": 1
+    },
+    {
+      "company": "Dropbox",
+      "platform": "greenhouse",
+      "slug": "dropbox",
+      "priority": 1
+    },
+    {
+      "company": "Duolingo",
+      "platform": "greenhouse",
+      "slug": "duolingo",
+      "priority": 1
+    },
+    {
+      "company": "EliseAI",
+      "platform": "ashby",
+      "slug": "eliseai",
+      "priority": 1
+    },
+    {
+      "company": "Figma",
+      "platform": "greenhouse",
+      "slug": "figma",
+      "priority": 1
+    },
+    {
+      "company": "Fivetran",
+      "platform": "greenhouse",
+      "slug": "fivetran",
+      "priority": 1
     },
     {
       "company": "G2",
       "platform": "ashby",
-      "slug": "g2"
+      "slug": "g2",
+      "priority": 1
+    },
+    {
+      "company": "Glean",
+      "platform": "greenhouse",
+      "slug": "gleanwork",
+      "portfolio": "Sequoia",
+      "priority": 1
+    },
+    {
+      "company": "Handshake",
+      "platform": "ashby",
+      "slug": "handshake",
+      "priority": 1
+    },
+    {
+      "company": "Harvey",
+      "platform": "ashby",
+      "slug": "harvey",
+      "priority": 1
+    },
+    {
+      "company": "HeyGen",
+      "platform": "greenhouse",
+      "slug": "heygen",
+      "priority": 1
+    },
+    {
+      "company": "Hightouch",
+      "platform": "greenhouse",
+      "slug": "hightouch",
+      "priority": 1
+    },
+    {
+      "company": "Instacart",
+      "platform": "greenhouse",
+      "slug": "instacart",
+      "priority": 1
+    },
+    {
+      "company": "Lightning AI",
+      "platform": "greenhouse",
+      "slug": "lightningai",
+      "priority": 1
+    },
+    {
+      "company": "Linear",
+      "platform": "ashby",
+      "slug": "linear",
+      "priority": 1
+    },
+    {
+      "company": "Lyft",
+      "platform": "greenhouse",
+      "slug": "lyft",
+      "priority": 1
+    },
+    {
+      "company": "Match Group",
+      "platform": "lever",
+      "slug": "matchgroup",
+      "priority": 1
+    },
+    {
+      "company": "Mercury",
+      "platform": "greenhouse",
+      "slug": "mercury",
+      "portfolio": "Sequoia",
+      "priority": 1
+    },
+    {
+      "company": "Mixpanel",
+      "platform": "greenhouse",
+      "slug": "mixpanel",
+      "priority": 1
+    },
+    {
+      "company": "Moloco",
+      "platform": "greenhouse",
+      "slug": "moloco",
+      "priority": 1
+    },
+    {
+      "company": "MongoDB",
+      "platform": "greenhouse",
+      "slug": "mongodb",
+      "priority": 1
+    },
+    {
+      "company": "Nebius",
+      "platform": "greenhouse",
+      "slug": "nebius",
+      "priority": 1
+    },
+    {
+      "company": "Notion",
+      "platform": "ashby",
+      "slug": "notion",
+      "priority": 1
+    },
+    {
+      "company": "OpenAI",
+      "platform": "ashby",
+      "slug": "openai",
+      "portfolio": "Sequoia",
+      "priority": 1
+    },
+    {
+      "company": "Oscar Health",
+      "platform": "greenhouse",
+      "slug": "oscar",
+      "priority": 1
+    },
+    {
+      "company": "Palantir",
+      "platform": "lever",
+      "slug": "palantir",
+      "priority": 1
+    },
+    {
+      "company": "Perplexity",
+      "platform": "ashby",
+      "slug": "perplexity",
+      "priority": 1
+    },
+    {
+      "company": "Pinterest",
+      "platform": "greenhouse",
+      "slug": "pinterest",
+      "priority": 1
+    },
+    {
+      "company": "Plaid",
+      "platform": "ashby",
+      "slug": "plaid",
+      "priority": 1
+    },
+    {
+      "company": "Planet Labs",
+      "platform": "greenhouse",
+      "slug": "planetlabs",
+      "priority": 1
+    },
+    {
+      "company": "Quizlet",
+      "platform": "lever",
+      "slug": "quizlet-2",
+      "priority": 1
+    },
+    {
+      "company": "Ramp",
+      "platform": "ashby",
+      "slug": "ramp",
+      "priority": 1
+    },
+    {
+      "company": "Reddit",
+      "platform": "greenhouse",
+      "slug": "reddit",
+      "priority": 1
+    },
+    {
+      "company": "Replit",
+      "platform": "ashby",
+      "slug": "replit",
+      "priority": 1
+    },
+    {
+      "company": "Robinhood",
+      "platform": "greenhouse",
+      "slug": "robinhood",
+      "priority": 1
+    },
+    {
+      "company": "Roblox",
+      "platform": "greenhouse",
+      "slug": "roblox",
+      "priority": 1
+    },
+    {
+      "company": "Roku",
+      "platform": "greenhouse",
+      "slug": "roku",
+      "priority": 1
+    },
+    {
+      "company": "Samsara",
+      "platform": "greenhouse",
+      "slug": "samsara",
+      "priority": 1
+    },
+    {
+      "company": "Scale AI",
+      "platform": "greenhouse",
+      "slug": "scaleai",
+      "priority": 1
+    },
+    {
+      "company": "Schonfeld",
+      "platform": "greenhouse",
+      "slug": "schonfeld",
+      "priority": 1
+    },
+    {
+      "company": "Sierra",
+      "platform": "ashby",
+      "slug": "sierra",
+      "priority": 1
+    },
+    {
+      "company": "Sigma Computing",
+      "platform": "greenhouse",
+      "slug": "sigmacomputing",
+      "priority": 1
+    },
+    {
+      "company": "Skydio",
+      "platform": "ashby",
+      "slug": "skydio",
+      "priority": 1
+    },
+    {
+      "company": "Snowflake",
+      "platform": "ashby",
+      "slug": "snowflake",
+      "priority": 1
+    },
+    {
+      "company": "Spring Health",
+      "platform": "greenhouse",
+      "slug": "springhealth66",
+      "priority": 1
+    },
+    {
+      "company": "Stripe",
+      "platform": "greenhouse",
+      "slug": "stripe",
+      "priority": 1
     },
     {
       "company": "Tastytrade",
       "platform": "greenhouse",
-      "slug": "tastytrade"
+      "slug": "tastytrade",
+      "priority": 1
+    },
+    {
+      "company": "The New York Times",
+      "platform": "greenhouse",
+      "slug": "thenewyorktimes",
+      "priority": 1
     },
     {
       "company": "The Trade Desk",
       "platform": "greenhouse",
-      "slug": "thetradedesk"
+      "slug": "thetradedesk",
+      "priority": 1
+    },
+    {
+      "company": "Together AI",
+      "platform": "greenhouse",
+      "slug": "togetherai",
+      "priority": 1
+    },
+    {
+      "company": "Tubi",
+      "platform": "greenhouse",
+      "slug": "tubitv",
+      "priority": 1
+    },
+    {
+      "company": "Upstart",
+      "platform": "greenhouse",
+      "slug": "upstart",
+      "priority": 1
+    },
+    {
+      "company": "Vercel",
+      "platform": "greenhouse",
+      "slug": "vercel",
+      "priority": 1
+    },
+    {
+      "company": "Verkada",
+      "platform": "greenhouse",
+      "slug": "verkada",
+      "priority": 1
+    },
+    {
+      "company": "Wealthfront",
+      "platform": "lever",
+      "slug": "wealthfront",
+      "priority": 1
+    },
+    {
+      "company": "Webflow",
+      "platform": "greenhouse",
+      "slug": "webflow",
+      "priority": 1
+    },
+    {
+      "company": "Whatnot",
+      "platform": "ashby",
+      "slug": "whatnot",
+      "priority": 1
+    },
+    {
+      "company": "Zapier",
+      "platform": "ashby",
+      "slug": "zapier",
+      "priority": 1
+    },
+    {
+      "company": "Zoox",
+      "platform": "lever",
+      "slug": "zoox",
+      "priority": 1
     }
   ],
-  "max_post_age_days": 7
+  "max_post_age_days": 7,
+  "max_workers": 8,
+  "workday_max_pages": 5
 }

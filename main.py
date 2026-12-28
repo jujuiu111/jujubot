@@ -6,6 +6,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -26,16 +27,18 @@ STATE = ROOT / "seen_jobs.json"
 # Fetch public job board data
 # ----------------------------------------
 
-def fetch_json(url):
+def fetch_json(url, payload=None):
     request = Request(
         url,
+        data=json.dumps(payload).encode() if payload is not None else None,
         headers={
             "User-Agent": "JujuBot/1.0",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "Content-Type": "application/json"
         }
     )
 
-    with urlopen(request, timeout=25) as response:
+    with urlopen(request, timeout=12) as response:
         return json.load(response)
 
 
@@ -169,10 +172,88 @@ def get_jobs(board):
                 "date_source": "Listing created"
             })
 
+    elif platform == "workday":
+        jobs = get_workday_jobs(board)
+    else:
+        raise ValueError(f"Unsupported platform: {platform}")
+
     return [
         job for job in jobs
         if job["url"].startswith("https://")
     ]
+
+
+
+def workday_days(label):
+    """Workday gives calendar-day labels, not exact publication times."""
+    label = (label or "").strip().lower()
+    if label in ("posted today", "today"):
+        return 0
+    if label in ("posted yesterday", "yesterday"):
+        return 1
+    m = re.fullmatch(r"(?:posted )?(\d+) days? ago", label)
+    return int(m.group(1)) if m else None
+
+
+def get_workday_jobs(board):
+    tenant, site = board["slug"], board["site"]
+    host = f"https://{tenant}.wd{int(board['wd'])}.myworkdayjobs.com"
+    api = f"{host}/wday/cxs/{tenant}/{site}"
+    jobs = []
+    collected = set()
+    max_days = int(CONFIG.get("max_post_age_days", 7))
+    # Capture a single reference time. Relative dates are coarse: preserve
+    # the reported day count and do not represent it as an exact timestamp.
+    now = datetime.now(timezone.utc)
+    pages = int(CONFIG.get("workday_max_pages", 5))
+    for term in board.get("search_terms", ["intern", "co-op"]):
+        for page in range(pages):
+            data = fetch_json(api + "/jobs", {"appliedFacets": {}, "limit": 20,
+                              "offset": 20 * page, "searchText": term})
+            entries = data.get("jobPostings")
+            if not isinstance(entries, list):
+                raise ValueError("Unexpected Workday response")
+            for item in entries:
+                path = item.get("externalPath", "")
+                days = workday_days(item.get("postedOn"))
+                if not path.startswith("/job/") or path in collected:
+                    continue
+                collected.add(path)
+                if days is None or days > max_days:
+                    continue
+                job = {"company": board["company"], "title": item.get("title", ""),
+                       "location": item.get("locationsText") or "",
+                       "description": "", "employment": "",
+                       "url": f"{host}/{site}{path}",
+                       "posted_raw": (now - timedelta(days=days)).isoformat(),
+                       "date_source": "Workday reported",
+                       "posted_days": days}
+                # Filter title before requesting detail; location may be
+                # listed as "Multiple Locations" until detail is loaded.
+                if not any(contains_term(job["title"], term) for term in CONFIG["role_terms"]):
+                    continue
+                if not re.search(r"\b(?:intern(?:ship)?s?|co[- ]?op)\b", job["title"], re.I):
+                    continue
+                try:
+                    info = fetch_json(api + path).get("jobPostingInfo") or {}
+                except (HTTPError, URLError, TimeoutError, ValueError) as error:
+                    if isinstance(error, HTTPError) and error.code in (403, 429):
+                        raise
+                    print(f"{board['company']}: detail unavailable; skipped {job['title']}")
+                    continue
+                if not info.get("jobDescription"):
+                    continue
+                job["description"] = clean_text(info["jobDescription"])
+                locations = [job["location"], info.get("location", "")]
+                locations.extend(info.get("additionalLocations") or [])
+                job["location"] = "; ".join(dict.fromkeys(str(x) for x in locations if x))
+                job["employment"] = info.get("timeType") or ""
+                jobs.append(job)
+            if len(entries) < 20 or (isinstance(data.get("total"), int) and 20*(page+1) >= data["total"]):
+                break
+            if page == pages - 1:
+                print(f"{board['company']}: Workday search {term!r} reached page cap ({pages}); results may be incomplete.")
+    return jobs
 
 
 # ----------------------------------------
@@ -225,10 +306,10 @@ def match_job(job):
     target_year = str(CONFIG["target_year"])
 
     explicit_year = re.search(
-        r"\bsummer\s+20\d{2}\b", title
+        r"\b(?:summer\s+20\d{2}|20\d{2}\s+summer)\b", title
     )
 
-    if explicit_year and target_year not in title:
+    if explicit_year and target_year not in explicit_year.group(0):
         return None
 
     # Match preferred locations
@@ -263,6 +344,11 @@ def match_job(job):
     if re.search(r"\(\s*(?:ph\.?d\.?|doctoral|mba|master'?s)\s*(?:only)?\s*\)|\b(?:ph\.?d\.?|doctoral|mba|master'?s)\s+(?:research\s+)?intern\b|\bintern(?:ship)?\s*[-–—:]\s*(?:ph\.?d\.?|doctoral|mba|master'?s)\b", title):
         return None
 
+    if not re.search(r"bachelor|undergrad|\bbs\b|\bba\b", title) and re.search(
+        r"(?:[-–—:]|\()\s*(?:master'?s|masters|ph\.?d\.?|doctoral|mba)\b", title
+    ):
+        return None
+
     grad_status, grad_note = graduation_review(job["description"])
     if grad_status == "excluded":
         return None
@@ -289,7 +375,7 @@ def graduation_review(description):
     text = clean_text(description)
     prefix = r"\b(?:graduat(?:ion date|ion|ing|e)|class of)\b(?:\s+date)?"
     date = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Winter)?\.?\s*(20\d{2})"
-    span = re.search(prefix + r"\s+(?:date\s+)?(?:between|from)\s+" + date + r"\s*(?:[-–—]|to|and|through)\s*" + date, text, re.I)
+    span = re.search(prefix + r"\s+(?:date\s+)?(?:(?:between|from)\s+)?" + date + r"\s*(?:[-–—]|to|and|through)\s*" + date, text, re.I)
     if span:
         lo, hi = map(int, span.groups())
         if lo <= hi:
@@ -306,6 +392,9 @@ def graduation_review(description):
         if year < int(after.group(1)):
             return "excluded", after.group(0)
         return "review", after.group(0)
+    single = re.search(r"\bclass of\s+(20\d{2})(?!\s*(?:or|and|to|[-–—])\s*20\d{2})", text, re.I)
+    if single and int(single.group(1)) == year:
+        return "review", single.group(0)
     return "review", "No clear graduation window found; check the original posting."
 
 
@@ -332,6 +421,11 @@ def parse_posted(raw):
 def freshness(job, now=None):
     now = now or datetime.now(timezone.utc)
     posted = parse_posted(job.get("posted_raw"))
+    if job.get("posted_days") is not None:
+        days = job["posted_days"]
+        if 0 <= days <= int(CONFIG.get("max_post_age_days", 7)):
+            return "fresh", now - timedelta(days=days)
+        return "stale", posted
     if posted is None and job.get("detail_url"):
         try:
             posted = parse_posted(fetch_json(job["detail_url"]).get("first_published"))
@@ -415,6 +509,10 @@ def send_discord(message):
             with urlopen(
                 build_request(), timeout=20
             ) as response:
+                result = json.load(response) if response.status == 200 else {}
+                if not result.get("id") or not result.get("channel_id"):
+                    raise RuntimeError("Discord did not return a message ID; delivery could not be confirmed.")
+                print(f"Discord confirmed HTTP {response.status}; channel ID {result['channel_id']}; message ID {result['id']}")
                 return response.status
 
         except HTTPError as error:
@@ -449,6 +547,10 @@ def format_message(job, match, preview=False):
         today = posted.astimezone(local_tz).date() == datetime.now(local_tz).date()
         source = job.get("date_source", "Posted").lower()
         recency = ("today · " if today else "") + f"<t:{int(posted.timestamp())}:R>"
+        if job.get("posted_days") is not None:
+            days = job["posted_days"]
+            today = days == 0
+            recency = "today" if days == 0 else ("yesterday" if days == 1 else f"{days} days ago")
         date_line = f"{source}: {recency}"
     else:
         date_line = "posting date unverified"
@@ -521,62 +623,68 @@ def main():
     unknown_dates = 0
     stale_dates = 0
 
-    for board in CONFIG["boards"]:
-
-        company = board["company"]
-
-        try:
-            jobs = get_jobs(board)
-
-            print(
-                f"{company}: "
-                f"{len(jobs)} jobs collected"
-            )
-
-        except Exception as error:
-
-            failures += 1
-
-            print(
-                f"{company}: unable to fetch jobs "
-                f"({type(error).__name__})"
-            )
-
-            continue
-
+    def scan_board(board):
+        jobs = get_jobs(board)
+        collected = {}
+        counts = {"unknown": 0, "stale": 0, "seen": 0, "filtered": 0}
         for job in jobs:
-
             match = match_job(job)
-
             if not match:
+                counts["filtered"] += 1
                 continue
-
             key = job_id(job)
-
-            if key in seen or key in pending:
+            if key in seen or key in collected:
+                counts["seen"] += 1
                 continue
             status, posted = freshness(job)
             if status != "fresh":
-                if status == "unknown":
-                    unknown_dates += 1
-                else:
-                    stale_dates += 1
-                print(f"Skipped ({status} date): {job['company']} — {job['title']}")
+                counts[status] += 1
                 continue
             match["posted"] = posted
-            pending[key] = (job, match)
+            match["priority"] = board.get("priority", 1)
+            collected[key] = (job, match)
+        return len(jobs), collected, counts
 
-    if failures == len(CONFIG["boards"]):
-        raise RuntimeError(
-            "All job boards failed."
-        )
+    total_jobs = already_seen = filtered = 0
+    boards = CONFIG["boards"]
+    with ThreadPoolExecutor(max_workers=min(12, max(1, int(CONFIG.get("max_workers", 8))))) as pool:
+        futures = {pool.submit(scan_board, board): board for board in boards}
+        for future in as_completed(futures):
+            board = futures[future]
+            try:
+                count, matches, counts = future.result()
+                total_jobs += count
+                filtered += counts["filtered"]
+                already_seen += counts["seen"]
+                unknown_dates += counts["unknown"]
+                stale_dates += counts["stale"]
+                for key, pair in matches.items():
+                    if key not in pending or pair[1]["priority"] > pending[key][1]["priority"]:
+                        pending[key] = pair
+                print(f"{board['company']}: {count} jobs, {len(matches)} fresh unseen matches")
+            except Exception as error:
+                failures += 1
+                reason = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
+                print(f"{board['company']}: unable to fetch jobs ({reason})")
 
-    print(f"Freshness filter: skipped {stale_dates} older and {unknown_dates} undated matches.")
+    if failures == len(boards):
+        raise RuntimeError("All job boards failed.")
+    print(f"Boards responding: {len(boards)-failures}/{len(boards)}; {total_jobs} collected; {failures} failures.")
+    print(f"Role/location/eligibility filtered: {filtered}; already sent: {already_seen}.")
+    print(f"Freshness filter: skipped {stale_dates} older and {unknown_dates} undated matches (Workday prefilters dates during collection).")
     print(f"Found {len(pending)} unseen matching internships within {CONFIG.get('max_post_age_days', 7)} days.")
-    # Newest postings first, so same-day opportunities rise to the top.
-    pending = dict(sorted(pending.items(), key=lambda x: x[1][1]["posted"], reverse=True))
+    local_tz = ZoneInfo("America/Los_Angeles")
+    today = datetime.now(local_tz).date()
+    def rank(item):
+        job, match = item[1]
+        same_day = job.get("posted_days") == 0 if "posted_days" in job else match["posted"].astimezone(local_tz).date() == today
+        return (same_day, match["priority"], match["posted"])
+    pending = dict(sorted(pending.items(), key=rank, reverse=True))
+    if not pending:
+        print("No new qualifying jobs. No Discord alert was sent. Use test mode to check delivery.")
 
     if args.dry_run:
+        print("DRY RUN: no Discord messages will be sent.")
 
         for job, match in pending.values():
             print(json.dumps(format_message(job, match), ensure_ascii=False, indent=2))
@@ -585,6 +693,8 @@ def main():
         return
 
     limit = CONFIG["max_alerts_per_run"]
+    if len(pending) > limit:
+        print(f"Sending first {limit}; remaining unseen jobs can be posted on the next scan.")
 
     for key, (job, match) in list(
         pending.items()
