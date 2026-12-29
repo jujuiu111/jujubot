@@ -4836,5 +4836,9 @@
     "統計解析",
     "予測分析",
     "データ可視化"
-  ]
+  ],
+  "max_regular_boards_per_run": 700,
+  "max_workday_boards_per_run": 4,
+  "workday_interval_minutes": 180,
+  "discovery_validation_budget": 40
 }
