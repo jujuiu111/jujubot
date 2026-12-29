@@ -1,67 +1,91 @@
-
 name: JujuBot Internship Scanner
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
-
+    - cron: '11,26,41,56 * * * *'
+    - cron: '43 15 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: "Choose how to run JujuBot"
+        description: Choose how to run JujuBot
         type: choice
         options:
           - test
           - dry-run
           - status
           - alerts
+          - discover
+          - discover-dry-run
         default: test
+  pull_request:
+    paths:
+      - 'main.py'
+      - 'expansion.py'
+      - 'config.json'
+      - 'tests/**'
+      - '.github/workflows/jujubot.yml'
 
 permissions:
-  contents: write
-
-concurrency:
-  group: jujubot-monitor
-  cancel-in-progress: false
+  contents: read
 
 jobs:
+  tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+
   scan:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
+    permissions:
+      contents: write
+    concurrency:
+      group: jujubot-monitor
+      cancel-in-progress: false
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-
+          python-version: '3.12'
       - name: Run JujuBot
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_DATA_WEBHOOK_URL: ${{ secrets.DISCORD_DATA_WEBHOOK_URL }}
+          DISCORD_AI_WEBHOOK_URL: ${{ secrets.DISCORD_AI_WEBHOOK_URL }}
+          DISCORD_JAPAN_WEBHOOK_URL: ${{ secrets.DISCORD_JAPAN_WEBHOOK_URL }}
+          DISCORD_STARTUP_WEBHOOK_URL: ${{ secrets.DISCORD_STARTUP_WEBHOOK_URL }}
+          DISCORD_REVIEW_WEBHOOK_URL: ${{ secrets.DISCORD_REVIEW_WEBHOOK_URL }}
+          DISCORD_HEALTH_WEBHOOK_URL: ${{ secrets.DISCORD_HEALTH_WEBHOOK_URL }}
           MODE: ${{ inputs.mode || 'alerts' }}
-
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
+          if [ "$SCHEDULE" = '43 15 * * *' ]; then MODE=discover; fi
           case "$MODE" in
             test) python main.py --test-webhook ;;
             dry-run) python main.py --dry-run ;;
             status) python main.py --status-webhook ;;
             alerts) python main.py ;;
+            discover) python main.py --discover ;;
+            discover-dry-run) python main.py --discover-dry-run ;;
             *) exit 1 ;;
           esac
-
-      - name: Save previously seen jobs
+      - name: Save state
         if: always()
-
         run: |
-          git add seen_jobs.json
-          if [ -f board_health.json ]; then git add board_health.json; fi
-
+          git add seen_jobs.json board_health.json
+          if [ -f discovered_boards.json ]; then git add discovered_boards.json; fi
           if ! git diff --cached --quiet; then
             git config user.name "JujuBot"
             git config user.email "jujubot@users.noreply.github.com"
-            git commit -m "Update internship alert history"
+            git commit -m "Update JujuBot state"
             git push
           fi
