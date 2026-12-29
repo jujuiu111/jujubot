@@ -1,15 +1,16 @@
 {
-  "workday_retry_after": "2026-12-29T00:33:12.119030+00:00",
+  "workday_retry_after": "2026-12-29T03:19:14.881356+00:00",
   "last_scan": {
-    "completed": "2026-12-28T23:33:12.119379+00:00",
+    "completed": "2026-12-29T02:19:15.214874+00:00",
     "mode": "alerts",
-    "responding": 586,
-    "attempted": 646,
+    "responding": 513,
+    "attempted": 549,
     "configured": 660,
-    "failures": 60,
-    "deferred": 14,
-    "matches": 5,
-    "sent": 5,
-    "workday_retry_after": "2026-12-29T00:33:12.119030+00:00"
-  }
+    "failures": 36,
+    "deferred": 111,
+    "matches": 0,
+    "sent": 0,
+    "workday_retry_after": "2026-12-29T03:19:14.881356+00:00"
+  },
+  "last_daily_report": "2026-12-28"
 }
