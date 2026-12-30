@@ -1,4 +1,4 @@
-"""V8 public discovery, identity, ranking and scheduling helpers (stdlib only)."""
+"""Public discovery, identity, ranking and scheduling helpers (stdlib only)."""
 import hashlib
 import html
 import json
@@ -50,7 +50,8 @@ def board_key(b):
 def board_interval(b, cfg):
     if b["platform"] == "workday":
         return max(int(cfg.get("workday_interval_minutes", 180)), int(b.get("scan_every_minutes", 60)))
-    return max(15, int(b.get("scan_every_minutes", 30)))
+    default = 15 if b.get("priority",1)>=3 else (30 if b.get("priority",1)==2 else 60)
+    return max(15, int(b.get("scan_every_minutes", default)))
 
 def select_boards(boards, health, now, cfg, force=False):
     states = health.get("boards", {})
@@ -405,3 +406,4 @@ def category(job,match):
     if re.search(r"data science|data scientist|data analy|data engineer|business intelligence",title): return "DATA"
     if match.get("priority",1)>=3: return "STARTUP"
     return "AI"
+

@@ -4721,6 +4721,9 @@
     }
   ],
   "max_post_age_days": 7,
+  "catchup_max_age_days": 14,
+  "max_review_alerts_per_run": 5,
+  "max_catchup_per_day": 8,
   "max_workers": 8,
   "workday_max_pages": 3,
   "workday_pause_seconds": 1.5,
@@ -4842,3 +4845,4 @@
   "workday_interval_minutes": 180,
   "discovery_validation_budget": 40
 }
+

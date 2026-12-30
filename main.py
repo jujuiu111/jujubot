@@ -242,7 +242,7 @@ def get_smartrecruiters_jobs(board):
                        "posted_raw":row.get("releasedDate"),"date_source":"Released",
                        "url":f"https://jobs.smartrecruiters.com/{slug}/{quote(jid,safe='')}",
                        "description":""}
-                if not match_job(job, precheck=True) or freshness(job)[0] != "fresh":
+                if not match_job(job, precheck=True) or freshness(job)[0] == "stale":
                     continue
                 try:
                     detail = fetch_json(base + "/" + quote(jid,safe=""))
@@ -275,7 +275,7 @@ def workday_days(label):
         return 0
     if label in ("posted yesterday", "yesterday"):
         return 1
-    m = re.fullmatch(r"(?:posted )?(\d+) days? ago", label)
+    m = re.fullmatch(r"(?:posted )?(\d+)\+? days? ago", label)
     return int(m.group(1)) if m else None
 
 
@@ -285,7 +285,7 @@ def get_workday_jobs(board):
     api = f"{host}/wday/cxs/{tenant}/{site}"
     jobs = []
     collected = set()
-    max_days = int(CONFIG.get("max_post_age_days", 7))
+    max_days = int(CONFIG.get("catchup_max_age_days", 14))
     # Capture a single reference time. Relative dates are coarse: preserve
     # the reported day count and do not represent it as an exact timestamp.
     now = datetime.now(timezone.utc)
@@ -303,18 +303,18 @@ def get_workday_jobs(board):
                 if not path.startswith("/job/") or path in collected:
                     continue
                 collected.add(path)
-                if days is None or days > max_days:
+                if days is not None and days > max_days:
                     continue
                 job = {"company": board["company"], "title": item.get("title", ""),
                        "location": item.get("locationsText") or "",
                        "description": "", "employment": "",
                        "url": f"{host}/en-US/{site}{path}",
-                       "posted_raw": (now - timedelta(days=days)).isoformat(),
+                       "posted_raw": (now - timedelta(days=days)).isoformat() if days is not None else None,
                        "date_source": "Workday reported",
                        "posted_days": days}
                 # Filter title before requesting detail; location may be
                 # listed as "Multiple Locations" until detail is loaded.
-                if not role_matches(job["title"]) and not re.search(r"\b(?:research intern(?:ship)?|research engineer intern(?:ship)?)\b|研究インターン",job["title"],re.I):
+                if not role_matches(job["title"]) and not secondary_title(job["title"]):
                     continue
                 if not internship_title(job["title"]):
                     continue
@@ -361,6 +361,24 @@ def internship_title(text):
 def role_matches(text):
     return [term for term in CONFIG["role_terms"] if contains_term(text,term)] + [term for term in CONFIG.get("japan_role_terms",[]) if term in text]
 
+SECONDARY_ROLE = re.compile(r"\b(?:technolog(?:y|ies)|tech|digital|business analytics|business intelligence|product(?: management| strategy)?|technical consulting|quantitative|strategy|research|innovation|engineering|software|computer science|information systems|information technology|operations|business analyst|systems|analytics|student researcher)\b|研究|技術|エンジニア|データ|企画", re.I)
+TECHNICAL_ACTION = re.compile(
+    r"\b(?:build(?:ing)?|develop(?:ing)?|implement(?:ing)?|train(?:ing)?|evaluat(?:e|ing|ion)|"
+    r"analy[sz](?:e|ing)|analysis of|design(?:ing)?|creat(?:e|ing)|maintain(?:ing)?|"
+    r"automat(?:e|ing)|model(?:ing|ling)?|optim(?:ize|ise|izing|ising)|work(?:ing)? with)\b"
+    r".{0,110}\b(?:machine learning|deep learning|artificial intelligence|AI(?: models?| agents?| systems?)?|"
+    r"large language models?|LLMs?|Python|SQL|data (?:pipelines?|models?|analytics|sets?|science|visuali[sz]ation)|"
+    r"predictive models?|statistical models?|dashboards?|experiments?|computer vision|natural language processing|"
+    r"recommend(?:ation|er) systems?|forecast(?:ing|s)?|ETL|ML models?|algorithms?)\b"
+    r"|(?:機械学習|データ分析|データ基盤|生成AI|自然言語処理).{0,50}(?:開発|構築|分析|実装|研究)", re.I)
+
+def secondary_title(title):
+    # Unnamed university internships can also be relevant if responsibilities are explicit.
+    return bool(SECONDARY_ROLE.search(title) or re.fullmatch(r"(?:summer\s+)?(?:20\d{2}\s+)?intern(?:ship)?(?:\s+20\d{2})?", title.strip(), re.I))
+
+def description_match(description):
+    return bool(TECHNICAL_ACTION.search(description or ""))
+
 def japan_location(location):
     return location.strip().lower() == "jp" or any((term in location if any(ord(ch)>127 for ch in term) else contains_term(location,term)) for term in CONFIG.get("japan_locations",[]))
 
@@ -402,22 +420,17 @@ def match_job(job, rejections=None, precheck=False):
     if not internship_title(title + " " + employment):
         return reject("not internship")
 
-    # Match your preferred roles
+    # Primary title match, or a technical responsibility in a plausible secondary role.
     matched_terms = role_matches(title)
-    if not matched_terms and re.search(r"\b(?:research intern(?:ship)?|research engineer intern(?:ship)?)\b|研究インターン",title,re.I):
-        if precheck:
-            matched_terms=["research (review detail)"]
-        elif re.search(r"\b(?:train(?:ing)?|develop(?:ing)?|evaluat(?:e|ion|ing)|implement(?:ing)?|research(?:ing)?|analy[sz](?:e|ing))\b.{0,85}\b(?:machine learning|deep learning|foundation models?|large language models?|computer vision|natural language processing|data science|statistical models?|AI models?)\b|機械学習|データサイエンス|生成AI|自然言語処理",job["description"],re.I):
-            matched_terms=["AI/data research"]
-
-    # Generic engineering internships must have a technical/data cue,
-    # otherwise mechanical/civil and similarly unrelated roles flood the feed.
-    if matched_terms in (["engineering intern"],["エンジニア"]) and not precheck:
-        technical = re.search(r"\b(?:software|data science|machine learning|artificial intelligence|LLM|Python|AI|ML|computer science|robotics)\b|機械学習|データ分析|ソフトウェア", job["description"], re.I)
-        if not technical:
+    secondary = False
+    if not matched_terms or set(matched_terms) <= {"engineering intern", "エンジニア"}:
+        if not secondary_title(title):
             return reject("role")
-    if not matched_terms:
-        return reject("role")
+        if not precheck and not description_match(job["description"]):
+            return reject("role: no technical responsibilities")
+        matched_terms = role_matches(job["description"]) if not precheck else []
+        matched_terms = matched_terms or ["technical responsibilities (review)"]
+        secondary = True
 
     # Avoid explicitly off-season internships
     if "summer" not in title:
@@ -458,7 +471,10 @@ def match_job(job, rejections=None, precheck=False):
         "usa",
         "us",
         "california",
-        "japan"
+        "japan",
+        "multiple locations",
+        "various locations",
+        "multiple",
     ]
 
     if not (
@@ -476,7 +492,12 @@ def match_job(job, rejections=None, precheck=False):
         return reject("degree")
     grad_status, grad_note = graduation_review(job["description"])
     if grad_status == "excluded":
-        return reject("graduation")
+        # A stated preference is not necessarily a mandatory requirement.
+        if re.search(r"\b(?:preferred|ideally|preference)\b.{0,65}"+re.escape(grad_note),job["description"],re.I):
+            grad_status,grad_note="review","Preferred graduation window; verify eligibility: "+grad_note
+            secondary=True
+        else:
+            return reject("graduation")
     if graduate_only(job["description"]) or completed_degree_required(job["description"]):
         return reject("degree")
     if re.search(r"\b(?:for|must be|seeking|open to|looking for)\s+(?:current |undergraduate )?rising seniors?\b",job["description"],re.I) and not re.search(r"rising (?:sophomores?|juniors?)|sophomores?[,]?\s+(?:and|or)\s+juniors?",job["description"],re.I):
@@ -507,6 +528,7 @@ def match_job(job, rejections=None, precheck=False):
 
     return {
         "terms": matched_terms,
+        "secondary": secondary,
         "notes": notes,
         "grad_status": grad_status,
         "grad_note": grad_note,
@@ -626,11 +648,10 @@ def parse_posted(raw):
 def freshness(job, now=None):
     now = now or datetime.now(timezone.utc)
     posted = parse_posted(job.get("posted_raw"))
-    if job.get("posted_days") is not None:
-        days = job["posted_days"]
-        if 0 <= days <= int(CONFIG.get("max_post_age_days", 7)):
-            return "fresh", now - timedelta(days=days)
-        return "stale", posted
+    days = job.get("posted_days")
+    if days is not None:
+        if days < 0: return "unknown", None
+        posted = now - timedelta(days=days)
     if posted is None and job.get("detail_url"):
         try:
             posted = parse_posted(fetch_json(job["detail_url"]).get("first_published"))
@@ -638,10 +659,12 @@ def freshness(job, now=None):
             posted = None
     if posted is None or posted > now + timedelta(minutes=5):
         return "unknown", None
-    max_days = int(CONFIG.get("max_post_age_days", 7))
-    if now - posted > timedelta(days=max_days):
-        return "stale", posted
-    return "fresh", posted
+    age = now - posted
+    if age <= timedelta(days=int(CONFIG.get("max_post_age_days",7))):
+        return "fresh", posted
+    if age <= timedelta(days=int(CONFIG.get("catchup_max_age_days",14))):
+        return "catchup", posted
+    return "stale", posted
 
 
 # ----------------------------------------
@@ -689,7 +712,7 @@ def save_seen(seen):
 
 def send_discord(message, channel=None):
 
-    webhook = (os.environ.get(f"DISCORD_{channel}_WEBHOOK_URL") if channel else None) or (None if channel=="REVIEW" else os.environ.get("DISCORD_WEBHOOK_URL"))
+    webhook = (os.environ.get(f"DISCORD_{channel}_WEBHOOK_URL") if channel else None) or os.environ.get("DISCORD_WEBHOOK_URL")
 
     if not webhook:
         raise RuntimeError(
@@ -756,8 +779,13 @@ def format_message(job, match, preview=False):
             recency = "today" if days == 0 else ("yesterday" if days == 1 else f"{days} days ago")
         date_line = f"{source}: {recency}"
     else:
-        date_line = "newly discovered · publication date unverified" if match.get("review") else "posting date unverified"
+        first = parse_posted(match.get("first_observed"))
+        date_line = ("first spotted by JujuBot <t:"+str(int(first.timestamp()))+":R> · publication date unverified") if first else "publication date unverified"
 
+    if match.get("secondary"):
+        date_line += " · technical responsibilities match"
+    if match.get("tier")=="catchup":
+        date_line += " · catch-up"
     term = match.get("term", "confirm internship dates")
     grad_status = match.get("grad_status", "review")
     if grad_status == "year listed":
@@ -768,7 +796,7 @@ def format_message(job, match, preview=False):
         if note and not note.startswith("No clear graduation"):
             eligibility += f" · {note[:100]}"
     if match.get("notes") and not preview:
-        eligibility += " · check location"
+        eligibility += " · " + " · ".join(match["notes"])[:140]
     if preview:
         eligibility = "sample card, not a live opportunity"
 
@@ -803,6 +831,10 @@ def status_message(info):
           f"**{info['matches']}** new matches · **{info['sent']}** alerts delivered")
     if cooldown and parse_posted(cooldown) and parse_posted(cooldown)>datetime.now(timezone.utc):
         desc+=f"\nWorkday cooling down until <t:{int(parse_posted(cooldown).timestamp())}:t>."
+    if info.get("collected") is not None:
+        desc+=f"\n{info['collected']:,} listings · {info.get('primary',0)} primary · {info.get('secondary',0)} secondary · {info.get('catchup',0)} catch-up"
+    if info.get("gap_minutes",0)>45:
+        desc+=f"\n⚠ previous successful scan gap: {info['gap_minutes']} min"
     if info.get("discovered") is not None:
         desc+=f"\n{info['discovered']} discovered boards · {info.get('review',0)} unverified-date matches"
     if completed and datetime.now(timezone.utc)-completed>timedelta(minutes=45):
@@ -829,6 +861,7 @@ def main():
     )
 
     parser.add_argument("--status-webhook",action="store_true")
+    parser.add_argument("--scheduled",action="store_true",help="Apply board cadence for external scheduler")
     parser.add_argument("--discover",action="store_true")
     parser.add_argument("--discover-dry-run",action="store_true")
     args = parser.parse_args()
@@ -865,12 +898,20 @@ def main():
         print("Status card sent.")
         return
     now = datetime.now(timezone.utc)
-    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    scheduled = args.scheduled or os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    previous_success=parse_posted(health.get("last_successful_scan"))
+    gap_minutes=int((now-previous_success).total_seconds()/60) if previous_success else 0
+    day=now.astimezone(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    # Per-job first observation for unknown publication dates; do not label as freshly posted.
+    observed=health.setdefault("first_observed",{})
+    cutoff=now-timedelta(days=30)
+    observed={k:v for k,v in observed.items() if parse_posted(v) and parse_posted(v)>=cutoff}
+    health["first_observed"]=observed
     def save_health():
         temp=HEALTH.with_suffix(".tmp")
         temp.write_text(json.dumps(health,indent=2)+"\n")
         temp.replace(HEALTH)
-    def cooldown(error):
+    def cooldown(board,error):
         limited_at=datetime.now(timezone.utc)
         default=limited_at+timedelta(minutes=int(CONFIG.get("workday_default_cooldown_minutes",60)))
         raw=error.headers.get("Retry-After") if error.headers else None
@@ -880,12 +921,19 @@ def main():
                 default=max(default,reset)
         except (ValueError,TypeError,OverflowError):
             pass
-        health["workday_retry_after"]=default.isoformat()
+        state=health["boards"][v8.board_key(board)]
+        state["retry_after"]=max(default,parse_posted(state.get("retry_after")) or default).isoformat()
+        # Stop the Workday loop immediately. If explicit server guidance or repeated
+        # cross-tenant 429s indicate a broader limit, retain platform-wide cooldown.
+        recent={k:v for k,v in health.get("workday_limits",{}).items()
+                if parse_posted(v) and limited_at-parse_posted(v)<timedelta(hours=6)}
+        recent[board["slug"].lower()]=limited_at.isoformat()
+        health["workday_limits"]=recent
+        if raw or len(recent)>=2:
+            health["workday_retry_after"]=default.isoformat()
         if not args.dry_run: save_health()
-        print(f"Workday rate limited; pausing all Workday requests until {default.isoformat()}.")
+        print(f"Workday rate limited at {board['company']}; tenant paused until {state['retry_after']}; stopping Workday for this scan.")
     pending = {}
-    review_enabled = bool(os.environ.get("DISCORD_REVIEW_WEBHOOK_URL")) or args.dry_run
-    review_count = 0
     failures = 0
     unknown_dates = 0
     stale_dates = 0
@@ -895,9 +943,15 @@ def main():
         collected = {}
         counts = Counter({"unknown": 0, "stale": 0, "seen": 0, "filtered": 0})
         reasons=Counter()
+        examples={}
         for job in jobs:
-            match = match_job(job,reasons)
+            reason=Counter()
+            match = match_job(job,reason)
+            reasons.update(reason)
             if not match:
+                for label in reason:
+                    if label!="not internship" and len(examples.setdefault(label,[]))<2:
+                        examples[label].append(f"{job['company']} | {job['title']} | {job['location']}")
                 counts["filtered"] += 1
                 continue
             key = job_id(job)
@@ -908,20 +962,24 @@ def main():
             status, posted = freshness(job)
             if status != "fresh":
                 counts[status] += 1
-                if status != "unknown" or not review_enabled:
-                    continue
-                match["review"]=True
+            if status == "stale":
+                continue
+            if status == "catchup" and (match.get("secondary") or match.get("notes")):
+                continue
+            match["tier"]=status
+            match["review"]=status=="unknown" or match.get("secondary",False)
             match["posted"] = posted
             match["aliases"]=aliases
             match["priority"] = board.get("priority", 1)
             collected[key] = (job, match)
-        return len(jobs), collected, counts, reasons
+        return len(jobs), collected, counts, reasons, examples
 
     total_jobs = already_seen = filtered = 0
     all_boards=v8.all_boards(CONFIG)
     regular,workday=v8.select_boards(all_boards,health,now,CONFIG,force=not scheduled)
     reasons=Counter()
     results=Counter()
+    near_misses={}
     attempts=0
     deferred=len(all_boards)-len(regular)-len(workday)
     pending_aliases=set()
@@ -936,7 +994,7 @@ def main():
             reason=f"HTTP {error.code}" if isinstance(error,HTTPError) else type(error).__name__
             print(f"{board['company']}: unable to fetch jobs ({reason})")
             return
-        count,matches,counts,rejected=result
+        count,matches,counts,rejected,examples=result
         results[platform+" ok"]+=1
         total_jobs+=count
         filtered+=counts["filtered"]
@@ -944,12 +1002,19 @@ def main():
         unknown_dates+=counts["unknown"]
         stale_dates+=counts["stale"]
         reasons.update(rejected)
+        for reason,rows in examples.items():
+            near_misses.setdefault(reason,[]).extend(rows[:max(0,3-len(near_misses.get(reason,[])))])
         for key,pair in matches.items():
             aliases=pair[1].get("aliases",set())
+            if pair[1].get("tier")=="unknown":
+                pair[1]["first_observed"]=observed.setdefault(key,now.isoformat())
+                # An old undated candidate is not new merely because it was never delivered.
+                if now-parse_posted(pair[1]["first_observed"])>timedelta(days=7):
+                    continue
             if key not in pending and not aliases.intersection(pending_aliases):
                 pending[key]=pair
                 pending_aliases.update(aliases)
-        print(f"{board['company']}: {count} jobs, {len(matches)} fresh unseen matches")
+        print(f"{board['company']}: {count} jobs, {len(matches)} unseen candidates")
     with ThreadPoolExecutor(max_workers=min(12,max(1,int(CONFIG.get("max_workers",8))))) as pool:
         futures={pool.submit(scan_board,b):b for b in regular}
         for future in as_completed(futures):
@@ -974,7 +1039,7 @@ def main():
             except Exception as error:
                 record(board,error=error)
                 if isinstance(error,HTTPError) and error.code==429:
-                    cooldown(error)
+                    cooldown(board,error)
                     deferred+=len(workday)-index-1
                     break
     snapshot={"completed":datetime.now(timezone.utc).isoformat(),"mode":"dry-run" if args.dry_run else "alerts",
@@ -982,7 +1047,12 @@ def main():
                          "failures":failures,"deferred":deferred,"matches":len(pending),"sent":0,
                          "workday_retry_after":health.get("workday_retry_after"),
                          "discovered":len(all_boards)-len(CONFIG["boards"]),
-                         "review":sum(bool(m.get("review")) for _,m in pending.values()),
+                         "review":sum(m.get("tier")=="unknown" for _,m in pending.values()),
+                         "collected":total_jobs,"gap_minutes":gap_minutes,
+                         "primary":sum(m.get("tier")=="fresh" and not m.get("secondary") for _,m in pending.values()),
+                         "secondary":sum(bool(m.get("secondary")) for _,m in pending.values()),
+                         "catchup":sum(m.get("tier")=="catchup" for _,m in pending.values()),
+                         "already_seen":already_seen,"stale":stale_dates,"unknown":unknown_dates,
                          "source_results":dict(results),"rejection_reasons":dict(reasons)}
     if not args.dry_run:
         health["last_scan"]=snapshot
@@ -993,14 +1063,19 @@ def main():
     print(f"Boards responding: {attempts-failures}/{attempts} attempted; {len(all_boards)} configured; {deferred} deferred; {total_jobs} collected; {failures} failures.")
     print("Source results:",dict(results))
     print("Rejection reasons:",dict(reasons))
+    print("Near-miss samples (not eligible alerts):",json.dumps(near_misses,ensure_ascii=False))
     print(f"Role/location/eligibility filtered: {filtered}; already sent: {already_seen}.")
-    print(f"Freshness filter: skipped {stale_dates} older and {unknown_dates} undated matches (some sources prefilter dates).")
-    print(f"Found {sum(not m.get('review',False) for _,m in pending.values())} unseen matching internships within {CONFIG.get('max_post_age_days',7)} days.")
+    print(f"Freshness: {stale_dates} older than catch-up window; {unknown_dates} undated candidates; {snapshot['catchup']} catch-up candidates.")
+    print(f"Alert candidates: {snapshot['primary']} primary, {snapshot['secondary']} secondary, {snapshot['review']} undated, {snapshot['catchup']} catch-up.")
+    print(f"Found {sum(m.get('tier')=='fresh' for _,m in pending.values())} unseen matching internships within {CONFIG.get('max_post_age_days',7)} days.")
     for job,match in pending.values():
         match["score"]=v8.score(job,match,CONFIG,now)
     def rank(item):
         job,match=item[1]
-        return (not match.get("review",False),match["score"],match.get("posted") or datetime.min.replace(tzinfo=timezone.utc))
+        tier=match.get("tier")
+        posted=match.get("posted")
+        priority=4 if tier=="fresh" and not match.get("secondary") and posted and now-posted<=timedelta(days=1) else (3 if tier=="fresh" and not match.get("secondary") else (2 if tier=="fresh" else (1 if tier=="unknown" else 0)))
+        return (priority,match["score"],posted or datetime.min.replace(tzinfo=timezone.utc))
     pending = dict(sorted(pending.items(), key=rank, reverse=True))
     if not pending:
         print("No new qualifying jobs. No Discord alert was sent. Use test mode to check delivery.")
@@ -1015,30 +1090,38 @@ def main():
         return
 
     limit = CONFIG["max_alerts_per_run"]
-    if len(pending) > limit:
-        print(f"Sending first {limit}; remaining unseen jobs can be posted on the next scan.")
-
-    for key, (job, match) in list(
-        pending.items()
-    )[:limit]:
-
-        message = format_message(job, match)
-
-        channel=v8.category(job,match)
-        send_discord(message,channel)
-
+    immediate=[(k,p) for k,p in pending.items() if p[1].get("tier")!="catchup"]
+    # Bound secondary/undated review alerts separately so they cannot crowd out primary.
+    primary=[(k,p) for k,p in immediate if not p[1].get("review")]
+    reviews=[(k,p) for k,p in immediate if p[1].get("review")]
+    selected=primary[:limit]+reviews[:min(max(0,limit-len(primary)),int(CONFIG.get("max_review_alerts_per_run",5)))]
+    def mark_delivered(key,match):
         seen.add(key)
         seen.update(match.get("aliases",set()))
         save_seen(seen)
+        health["first_observed"].pop(key,None)
         health["last_scan"]["sent"]+=1
         save_health()
-
-        print(
-            f"Alert sent: {job['title']} "
-            f"at {job['company']}"
-        )
-
+    for key,(job,match) in selected:
+        send_discord(format_message(job,match),v8.category(job,match))
+        mark_delivered(key,match)
+        print(f"Alert sent: {job['title']} at {job['company']}")
         time.sleep(0.6)
+    # One bounded daily catch-up digest, only strong, known-date matches.
+    catchups=[(k,p) for k,p in pending.items() if p[1].get("tier")=="catchup"]
+    if catchups and health.get("last_catchup_digest")!=day:
+        batch=catchups[:int(CONFIG.get("max_catchup_per_day",8))]
+        embeds=[format_message(job,match)["embeds"][0] for _,(job,match) in batch]
+        send_discord({"username":"JujuBot ୨୧","content":"୨୧ catch-up · active postings from 8–14 days ago","embeds":embeds},"REVIEW")
+        for key,(_,match) in batch:
+            mark_delivered(key,match)
+        health["last_catchup_digest"]=day
+        save_health()
+    if gap_minutes>45 and attempts>failures and health.get("last_gap_report")!=day:
+        send_discord(status_message(health["last_scan"]),"HEALTH")
+        health["last_gap_report"]=day
+        health["last_daily_report"]=day
+        save_health()
     if scheduled and CONFIG.get("daily_health_report",True):
         day=datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
         if health.get("last_daily_report")!=day:
@@ -1050,4 +1133,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
