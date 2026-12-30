@@ -2,7 +2,7 @@ name: JujuBot Internship Scanner
 
 on:
   schedule:
-    - cron: '11,26,41,56 * * * *'
+    - cron: '7,22,37,52 * * * *'
     - cron: '43 15 * * *'
   workflow_dispatch:
     inputs:
@@ -14,11 +14,13 @@ on:
           - dry-run
           - status
           - alerts
+          - scheduled-alerts
           - discover
           - discover-dry-run
         default: test
   pull_request:
     paths:
+      - 'scripts/**'
       - 'main.py'
       - 'expansion.py'
       - 'config.json'
@@ -53,9 +55,13 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify scanner tests
+        run: python -m unittest discover -s tests -v
       - name: Run JujuBot
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -68,12 +74,13 @@ jobs:
           MODE: ${{ inputs.mode || 'alerts' }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "$SCHEDULE" = '43 15 * * *' ]; then MODE=discover; fi
+          if [ "$SCHEDULE" = '43 15 * * *' ]; then python main.py --discover; fi
           case "$MODE" in
             test) python main.py --test-webhook ;;
             dry-run) python main.py --dry-run ;;
             status) python main.py --status-webhook ;;
             alerts) python main.py ;;
+            scheduled-alerts) python main.py --scheduled ;;
             discover) python main.py --discover ;;
             discover-dry-run) python main.py --discover-dry-run ;;
             *) exit 1 ;;
@@ -87,5 +94,5 @@ jobs:
             git config user.name "JujuBot"
             git config user.email "jujubot@users.noreply.github.com"
             git commit -m "Update JujuBot state"
-            git push
+            git push || { git pull --rebase && git push; }
           fi
